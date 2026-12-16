@@ -9,10 +9,14 @@ import com.gasdelivery.app.feature.admin.domain.model.AdminCategoryItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerLookup
 import com.gasdelivery.app.feature.admin.domain.model.AdminDashboardOverview
+import com.gasdelivery.app.feature.admin.domain.model.AdminDealerProfitPeriodReport
+import com.gasdelivery.app.feature.admin.domain.model.AdminDealerPurchaseItem
+import com.gasdelivery.app.feature.admin.domain.model.AdminDealerPurchasesPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminOrdersPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminPaymentItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminPriceItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductItem
+import com.gasdelivery.app.feature.admin.domain.model.AdminProductProfitLossRow
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductSalesRow
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductsPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminRiderItem
@@ -693,4 +697,173 @@ data class AdminManualSaleRequestDto(
     @SerialName("payment_method") val paymentMethod: String = "cash",
     @SerialName("buyer_name") val buyerName: String? = null,
     val notes: String? = null
+)
+
+@Serializable
+data class AdminDealerPurchaseItemDto(
+    val id: Long,
+    @SerialName("product_id") val productId: Long? = null,
+    @SerialName("product_name") val productName: String = "",
+    @SerialName("product_type") val productType: String = "refill",
+    @SerialName("type_label") val typeLabel: String = "Refill",
+    @SerialName("dealer_name") val dealerName: String? = null,
+    @SerialName("van_number") val vanNumber: String? = null,
+    @SerialName("invoice_no") val invoiceNo: String? = null,
+    val quantity: Int = 0,
+    @SerialName("empty_returned") val emptyReturned: Int = 0,
+    @SerialName("unit_buy_price") val unitBuyPrice: Double = 0.0,
+    @SerialName("van_fare") val vanFare: Double = 0.0,
+    @SerialName("total_cost") val totalCost: Double = 0.0,
+    @SerialName("payment_method") val paymentMethod: String = "cash",
+    @SerialName("paid_amount") val paidAmount: Double = 0.0,
+    @SerialName("due_amount") val dueAmount: Double = 0.0,
+    @SerialName("purchased_at") val purchasedAt: String? = null,
+    @SerialName("purchased_at_label") val purchasedAtLabel: String? = null,
+    val notes: String? = null,
+    @SerialName("current_sell_price") val currentSellPrice: Double? = null
+)
+
+@Serializable
+data class AdminProductProfitLossRowDto(
+    @SerialName("product_id") val productId: Long? = null,
+    @SerialName("product_name") val productName: String = "",
+    @SerialName("product_type") val productType: String = "refill",
+    @SerialName("type_label") val typeLabel: String = "Refill",
+    @SerialName("bought_qty") val boughtQty: Int = 0,
+    @SerialName("empty_returned") val emptyReturned: Int = 0,
+    @SerialName("avg_buy_cost") val avgBuyCost: Double = 0.0,
+    @SerialName("has_buy_cost") val hasBuyCost: Boolean = false,
+    @SerialName("total_bought_cost") val totalBoughtCost: Double = 0.0,
+    @SerialName("sold_qty") val soldQty: Int = 0,
+    @SerialName("avg_sell_price") val avgSellPrice: Double = 0.0,
+    @SerialName("total_sold_revenue") val totalSoldRevenue: Double = 0.0,
+    @SerialName("qty_diff") val qtyDiff: Int = 0,
+    @SerialName("sold_cost_basis") val soldCostBasis: Double = 0.0,
+    @SerialName("profit_loss") val profitLoss: Double = 0.0,
+    @SerialName("cash_diff") val cashDiff: Double = 0.0
+)
+
+@Serializable
+data class AdminDealerProfitPeriodReportDto(
+    @SerialName("trips_count") val tripsCount: Int = 0,
+    @SerialName("orders_count") val ordersCount: Int = 0,
+    @SerialName("bought_qty") val boughtQty: Int = 0,
+    @SerialName("empty_returned_qty") val emptyReturnedQty: Int = 0,
+    @SerialName("bought_subtotal") val boughtSubtotal: Double = 0.0,
+    @SerialName("van_fare_total") val vanFareTotal: Double = 0.0,
+    @SerialName("total_bought_cost") val totalBoughtCost: Double = 0.0,
+    @SerialName("total_paid") val totalPaid: Double = 0.0,
+    @SerialName("total_due") val totalDue: Double = 0.0,
+    @SerialName("sold_qty") val soldQty: Int = 0,
+    @SerialName("total_sold_revenue") val totalSoldRevenue: Double = 0.0,
+    @SerialName("qty_diff") val qtyDiff: Int = 0,
+    @SerialName("estimated_sold_cost") val estimatedSoldCost: Double = 0.0,
+    @SerialName("gross_profit") val grossProfit: Double = 0.0,
+    @SerialName("cash_flow_diff") val cashFlowDiff: Double = 0.0,
+    @SerialName("profit_margin_pct") val profitMarginPct: Double = 0.0,
+    val products: List<AdminProductProfitLossRowDto> = emptyList()
+)
+
+@Serializable
+data class AdminDealerPurchasesPayloadDto(
+    @SerialName("generated_at") val generatedAt: String? = null,
+    @SerialName("today_label") val todayLabel: String = "",
+    @SerialName("month_label") val monthLabel: String = "",
+    val today: AdminDealerProfitPeriodReportDto = AdminDealerProfitPeriodReportDto(),
+    @SerialName("this_month") val thisMonth: AdminDealerProfitPeriodReportDto = AdminDealerProfitPeriodReportDto(),
+    @SerialName("all_time") val allTime: AdminDealerProfitPeriodReportDto = AdminDealerProfitPeriodReportDto(),
+    @SerialName("recent_purchases") val recentPurchases: List<AdminDealerPurchaseItemDto> = emptyList()
+)
+
+@Serializable
+data class AdminRecordDealerPurchaseRequestDto(
+    @SerialName("product_id") val productId: Long,
+    val quantity: Int,
+    @SerialName("empty_returned") val emptyReturned: Int = 0,
+    @SerialName("unit_buy_price") val unitBuyPrice: Double,
+    @SerialName("van_fare") val vanFare: Double = 0.0,
+    @SerialName("dealer_name") val dealerName: String? = null,
+    @SerialName("van_number") val vanNumber: String? = null,
+    @SerialName("invoice_no") val invoiceNo: String? = null,
+    @SerialName("payment_method") val paymentMethod: String = "cash",
+    @SerialName("paid_amount") val paidAmount: Double? = null,
+    val notes: String? = null
+)
+
+@Serializable
+data class AdminPayDealerDueRequestDto(
+    val amount: Double? = null,
+    @SerialName("payment_method") val paymentMethod: String = "cash"
+)
+
+fun AdminDealerPurchaseItemDto.toDomain(): AdminDealerPurchaseItem = AdminDealerPurchaseItem(
+    id = id,
+    productId = productId,
+    productName = productName,
+    productType = productType,
+    typeLabel = typeLabel,
+    dealerName = dealerName,
+    vanNumber = vanNumber,
+    invoiceNo = invoiceNo,
+    quantity = quantity,
+    emptyReturned = emptyReturned,
+    unitBuyPrice = unitBuyPrice,
+    vanFare = vanFare,
+    totalCost = totalCost,
+    paymentMethod = paymentMethod,
+    paidAmount = paidAmount,
+    dueAmount = dueAmount,
+    purchasedAt = purchasedAt,
+    purchasedAtLabel = purchasedAtLabel,
+    notes = notes,
+    currentSellPrice = currentSellPrice
+)
+
+fun AdminDealerProfitPeriodReportDto.toDomain(): AdminDealerProfitPeriodReport = AdminDealerProfitPeriodReport(
+    tripsCount = tripsCount,
+    ordersCount = ordersCount,
+    boughtQty = boughtQty,
+    emptyReturnedQty = emptyReturnedQty,
+    boughtSubtotal = boughtSubtotal,
+    vanFareTotal = vanFareTotal,
+    totalBoughtCost = totalBoughtCost,
+    totalPaid = totalPaid,
+    totalDue = totalDue,
+    soldQty = soldQty,
+    totalSoldRevenue = totalSoldRevenue,
+    qtyDiff = qtyDiff,
+    estimatedSoldCost = estimatedSoldCost,
+    grossProfit = grossProfit,
+    cashFlowDiff = cashFlowDiff,
+    profitMarginPct = profitMarginPct,
+    products = products.map {
+        AdminProductProfitLossRow(
+            productId = it.productId,
+            productName = it.productName,
+            productType = it.productType,
+            typeLabel = it.typeLabel,
+            boughtQty = it.boughtQty,
+            emptyReturned = it.emptyReturned,
+            avgBuyCost = it.avgBuyCost,
+            hasBuyCost = it.hasBuyCost,
+            totalBoughtCost = it.totalBoughtCost,
+            soldQty = it.soldQty,
+            avgSellPrice = it.avgSellPrice,
+            totalSoldRevenue = it.totalSoldRevenue,
+            qtyDiff = it.qtyDiff,
+            soldCostBasis = it.soldCostBasis,
+            profitLoss = it.profitLoss,
+            cashDiff = it.cashDiff
+        )
+    }
+)
+
+fun AdminDealerPurchasesPayloadDto.toDomain(): AdminDealerPurchasesPayload = AdminDealerPurchasesPayload(
+    generatedAt = generatedAt,
+    todayLabel = todayLabel,
+    monthLabel = monthLabel,
+    today = today.toDomain(),
+    thisMonth = thisMonth.toDomain(),
+    allTime = allTime.toDomain(),
+    recentPurchases = recentPurchases.map { it.toDomain() }
 )

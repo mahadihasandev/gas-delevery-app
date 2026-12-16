@@ -18,10 +18,12 @@ import com.gasdelivery.app.feature.admin.domain.model.AdminCreateOrderInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerLookup
 import com.gasdelivery.app.feature.admin.domain.model.AdminDashboardOverview
+import com.gasdelivery.app.feature.admin.domain.model.AdminDealerPurchasesPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminManualSaleInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminPaymentItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminPriceItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductItem
+import com.gasdelivery.app.feature.admin.domain.model.AdminRecordDealerPurchaseInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminRiderItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminRiderOption
 import com.gasdelivery.app.feature.admin.domain.model.AdminSalesAccountsPayload
@@ -150,7 +152,14 @@ data class AdminDashboardUiState(
     val isLoadingSalesAccounts: Boolean = false,
     val salesAccounts: AdminSalesAccountsPayload? = null,
     val salesAccountsError: UiText? = null,
-    val isRecordingManualSale: Boolean = false
+    val isRecordingManualSale: Boolean = false,
+
+    // Dealer Van Purchases & Buy-vs-Sell Profit/Loss
+    val isLoadingDealerPurchases: Boolean = false,
+    val dealerPurchases: AdminDealerPurchasesPayload? = null,
+    val dealerPurchasesError: UiText? = null,
+    val isSavingDealerPurchase: Boolean = false,
+    val busyDealerPurchaseId: Long? = null
 ) : UiState {
     fun hasPermission(permission: String): Boolean = admin?.hasPermission(permission) == true
 
@@ -221,6 +230,11 @@ sealed interface AdminDashboardEvent : UiEvent {
 
     data object RefreshSalesAccounts : AdminDashboardEvent
     data class RecordManualSale(val input: AdminManualSaleInput) : AdminDashboardEvent
+
+    data object RefreshDealerPurchases : AdminDashboardEvent
+    data class RecordDealerPurchase(val input: AdminRecordDealerPurchaseInput) : AdminDashboardEvent
+    data class PayDealerPurchaseDue(val purchaseId: Long, val amount: Double? = null) : AdminDashboardEvent
+    data class DeleteDealerPurchase(val purchaseId: Long) : AdminDashboardEvent
 
     data object Logout : AdminDashboardEvent
 }
@@ -360,6 +374,11 @@ class AdminDashboardViewModel(
 
             AdminDashboardEvent.RefreshSalesAccounts -> refreshSalesAccounts()
             is AdminDashboardEvent.RecordManualSale -> recordManualSale(event.input)
+
+            AdminDashboardEvent.RefreshDealerPurchases -> refreshDealerPurchases()
+            is AdminDashboardEvent.RecordDealerPurchase -> recordDealerPurchase(event.input)
+            is AdminDashboardEvent.PayDealerPurchaseDue -> payDealerPurchaseDue(event.purchaseId, event.amount)
+            is AdminDashboardEvent.DeleteDealerPurchase -> deleteDealerPurchase(event.purchaseId)
 
             AdminDashboardEvent.Logout -> logout()
         }
@@ -1205,10 +1224,94 @@ class AdminDashboardViewModel(
                 updateState { copy(isRecordingManualSale = false) }
                 sendEffect(AdminDashboardEffect.ShowSuccess(msg))
                 refreshSalesAccounts()
+                refreshDealerPurchases()
                 refreshOverview()
             },
             onError = { err ->
                 updateState { copy(isRecordingManualSale = false) }
+                sendEffect(AdminDashboardEffect.ShowError(err.toUiText()))
+            }
+        )
+    }
+
+    private fun refreshDealerPurchases() {
+        if (!hasPerm("dashboard.view")) return
+        executeResult(
+            call = { adminRepository.getDealerPurchases() },
+            onStart = {
+                updateState {
+                    copy(
+                        isLoadingDealerPurchases = dealerPurchases == null,
+                        dealerPurchasesError = null
+                    )
+                }
+            },
+            onSuccess = { payload ->
+                updateState {
+                    copy(
+                        isLoadingDealerPurchases = false,
+                        dealerPurchases = payload,
+                        dealerPurchasesError = null
+                    )
+                }
+            },
+            onError = { err ->
+                updateState {
+                    copy(
+                        isLoadingDealerPurchases = false,
+                        dealerPurchasesError = err.toUiText()
+                    )
+                }
+            }
+        )
+    }
+
+    private fun recordDealerPurchase(input: AdminRecordDealerPurchaseInput) {
+        if (currentState.isSavingDealerPurchase) return
+        executeResult(
+            call = { adminRepository.recordDealerPurchase(input) },
+            onStart = { updateState { copy(isSavingDealerPurchase = true) } },
+            onSuccess = { msg ->
+                updateState { copy(isSavingDealerPurchase = false) }
+                sendEffect(AdminDashboardEffect.ShowSuccess(msg))
+                refreshDealerPurchases()
+            },
+            onError = { err ->
+                updateState { copy(isSavingDealerPurchase = false) }
+                sendEffect(AdminDashboardEffect.ShowError(err.toUiText()))
+            }
+        )
+    }
+
+    private fun payDealerPurchaseDue(purchaseId: Long, amount: Double?) {
+        if (currentState.busyDealerPurchaseId != null) return
+        executeResult(
+            call = { adminRepository.payDealerPurchaseDue(purchaseId, amount) },
+            onStart = { updateState { copy(busyDealerPurchaseId = purchaseId) } },
+            onSuccess = { msg ->
+                updateState { copy(busyDealerPurchaseId = null) }
+                sendEffect(AdminDashboardEffect.ShowSuccess(msg))
+                refreshDealerPurchases()
+            },
+            onError = { err ->
+                updateState { copy(busyDealerPurchaseId = null) }
+                sendEffect(AdminDashboardEffect.ShowError(err.toUiText()))
+            }
+        )
+    }
+
+    private fun deleteDealerPurchase(purchaseId: Long) {
+        if (currentState.busyDealerPurchaseId != null) return
+        executeResult(
+            call = { adminRepository.deleteDealerPurchase(purchaseId) },
+            onStart = { updateState { copy(busyDealerPurchaseId = purchaseId) } },
+            onSuccess = { msg ->
+                updateState { copy(busyDealerPurchaseId = null) }
+                sendEffect(AdminDashboardEffect.ShowSuccess(msg))
+                refreshDealerPurchases()
+            },
+            onError = { err ->
+                updateState { copy(busyDealerPurchaseId = null) }
                 sendEffect(AdminDashboardEffect.ShowError(err.toUiText()))
             }
         )

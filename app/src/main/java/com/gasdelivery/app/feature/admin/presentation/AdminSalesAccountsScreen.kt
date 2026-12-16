@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -95,6 +96,7 @@ fun AdminSalesAccountsScreen(
     state: AdminDashboardUiState,
     onEvent: (AdminDashboardEvent) -> Unit,
     onNavigateBack: () -> Unit,
+    onOpenDealerPurchases: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val periods = SalesAccountPeriod.entries
@@ -121,6 +123,11 @@ fun AdminSalesAccountsScreen(
                 title = "অ্যাকাউন্টস (Accounts)",
                 onNavigateBack = onNavigateBack,
                 actions = {
+                    if (onOpenDealerPurchases != null) {
+                        IconButton(onClick = onOpenDealerPurchases) {
+                            Icon(Icons.Rounded.TrendingUp, contentDescription = "Dealer Purchase & Profit/Loss")
+                        }
+                    }
                     IconButton(onClick = { showAddSaleSheet = true }) {
                         Icon(Icons.Rounded.Add, contentDescription = "Add manual sale")
                     }

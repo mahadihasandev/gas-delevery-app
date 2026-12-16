@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Category
@@ -84,6 +85,7 @@ fun AdminNavigationDrawerContent(
     onNavigateCategories: () -> Unit,
     onNavigateBanners: () -> Unit,
     onNavigateSalesAccounts: () -> Unit,
+    onNavigateDealerPurchases: () -> Unit,
     onNavigatePayments: () -> Unit,
     onNavigateCustomers: () -> Unit,
     onNavigateAccount: () -> Unit,
@@ -264,6 +266,12 @@ fun AdminNavigationDrawerContent(
                     icon = Icons.Rounded.AccountBalance,
                     selected = activeTag == "admin_sales_accounts",
                     onClick = onNavigateSalesAccounts
+                )
+                AdminDrawerRow(
+                    label = "ডিলার ক্রয় ও লাভ-ক্ষতি (Dealer P/L)",
+                    icon = Icons.Rounded.TrendingUp,
+                    selected = activeTag == "admin_dealer_purchases",
+                    onClick = onNavigateDealerPurchases
                 )
             }
             if (has("payments.view")) {

@@ -12,13 +12,17 @@ import com.gasdelivery.app.feature.admin.data.dto.AdminCreateOrderRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminCustomerItemDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminCustomerLookupDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminDashboardOverviewDto
+import com.gasdelivery.app.feature.admin.data.dto.AdminDealerPurchaseItemDto
+import com.gasdelivery.app.feature.admin.data.dto.AdminDealerPurchasesPayloadDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminManualSaleRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminOrdersPayloadDto
+import com.gasdelivery.app.feature.admin.data.dto.AdminPayDealerDueRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminPaymentItemDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminPaymentReviewResultDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminPriceItemDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminProductItemDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminProductsPayloadDto
+import com.gasdelivery.app.feature.admin.data.dto.AdminRecordDealerPurchaseRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminRejectPaymentRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminRiderItemDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSalesAccountsPayloadDto
@@ -269,6 +273,15 @@ interface GasDeliveryApi {
     suspend fun recordAdminManualSale(
         request: AdminManualSaleRequestDto
     ): AppResult<ApiResponse<JsonElement?>>
+    suspend fun getAdminDealerPurchases(): AppResult<ApiResponse<AdminDealerPurchasesPayloadDto>>
+    suspend fun recordAdminDealerPurchase(
+        request: AdminRecordDealerPurchaseRequestDto
+    ): AppResult<ApiResponse<AdminDealerPurchaseItemDto>>
+    suspend fun payAdminDealerPurchaseDue(
+        purchaseId: Long,
+        request: AdminPayDealerDueRequestDto
+    ): AppResult<ApiResponse<AdminDealerPurchaseItemDto>>
+    suspend fun deleteAdminDealerPurchase(purchaseId: Long): AppResult<ApiResponse<JsonElement?>>
 }
 
 class NetworkGasDeliveryApi(
@@ -616,4 +629,21 @@ class NetworkGasDeliveryApi(
         request: AdminManualSaleRequestDto
     ): AppResult<ApiResponse<JsonElement?>> =
         apiClient.post(ApiConfig.Endpoints.ADMIN_SALES_ACCOUNTS_MANUAL, request)
+
+    override suspend fun getAdminDealerPurchases(): AppResult<ApiResponse<AdminDealerPurchasesPayloadDto>> =
+        apiClient.get(ApiConfig.Endpoints.ADMIN_DEALER_PURCHASES)
+
+    override suspend fun recordAdminDealerPurchase(
+        request: AdminRecordDealerPurchaseRequestDto
+    ): AppResult<ApiResponse<AdminDealerPurchaseItemDto>> =
+        apiClient.post(ApiConfig.Endpoints.ADMIN_DEALER_PURCHASES, request)
+
+    override suspend fun payAdminDealerPurchaseDue(
+        purchaseId: Long,
+        request: AdminPayDealerDueRequestDto
+    ): AppResult<ApiResponse<AdminDealerPurchaseItemDto>> =
+        apiClient.post(ApiConfig.Endpoints.adminDealerPurchasePayDue(purchaseId), request)
+
+    override suspend fun deleteAdminDealerPurchase(purchaseId: Long): AppResult<ApiResponse<JsonElement?>> =
+        apiClient.delete(ApiConfig.Endpoints.adminDealerPurchaseDelete(purchaseId))
 }

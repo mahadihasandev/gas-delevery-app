@@ -56,6 +56,7 @@ object ApiConfig {
         const val ADMIN_DASHBOARD = "v1/admin/dashboard"
         const val ADMIN_SALES_ACCOUNTS = "v1/admin/sales-accounts"
         const val ADMIN_SALES_ACCOUNTS_MANUAL = "v1/admin/sales-accounts/manual"
+        const val ADMIN_DEALER_PURCHASES = "v1/admin/dealer-purchases"
         const val ADMIN_ORDERS = "v1/admin/orders"
         const val ADMIN_RIDERS = "v1/admin/riders"
         const val ADMIN_PAYMENTS = "v1/admin/payments"
@@ -86,5 +87,7 @@ object ApiConfig {
         fun adminBannerToggle(bannerId: Long): String = "v1/admin/banners/$bannerId/toggle"
         fun adminBannerDelete(bannerId: Long): String = "v1/admin/banners/$bannerId"
         fun adminCustomerUpdate(customerId: Long): String = "v1/admin/customers/$customerId"
+        fun adminDealerPurchasePayDue(purchaseId: Long): String = "v1/admin/dealer-purchases/$purchaseId/pay-due"
+        fun adminDealerPurchaseDelete(purchaseId: Long): String = "v1/admin/dealer-purchases/$purchaseId"
     }
 }

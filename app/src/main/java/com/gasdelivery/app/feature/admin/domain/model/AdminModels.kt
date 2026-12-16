@@ -345,3 +345,89 @@ data class AdminManualSaleInput(
     val buyerName: String? = null,
     val notes: String? = null
 )
+
+data class AdminDealerPurchaseItem(
+    val id: Long,
+    val productId: Long?,
+    val productName: String,
+    val productType: String,
+    val typeLabel: String,
+    val dealerName: String?,
+    val vanNumber: String?,
+    val invoiceNo: String?,
+    val quantity: Int,
+    val emptyReturned: Int,
+    val unitBuyPrice: Double,
+    val vanFare: Double,
+    val totalCost: Double,
+    val paymentMethod: String,
+    val paidAmount: Double,
+    val dueAmount: Double,
+    val purchasedAt: String?,
+    val purchasedAtLabel: String?,
+    val notes: String?,
+    val currentSellPrice: Double?
+)
+
+data class AdminProductProfitLossRow(
+    val productId: Long?,
+    val productName: String,
+    val productType: String,
+    val typeLabel: String,
+    val boughtQty: Int,
+    val emptyReturned: Int,
+    val avgBuyCost: Double,
+    val hasBuyCost: Boolean,
+    val totalBoughtCost: Double,
+    val soldQty: Int,
+    val avgSellPrice: Double,
+    val totalSoldRevenue: Double,
+    val qtyDiff: Int,
+    val soldCostBasis: Double,
+    val profitLoss: Double,
+    val cashDiff: Double
+)
+
+data class AdminDealerProfitPeriodReport(
+    val tripsCount: Int = 0,
+    val ordersCount: Int = 0,
+    val boughtQty: Int = 0,
+    val emptyReturnedQty: Int = 0,
+    val boughtSubtotal: Double = 0.0,
+    val vanFareTotal: Double = 0.0,
+    val totalBoughtCost: Double = 0.0,
+    val totalPaid: Double = 0.0,
+    val totalDue: Double = 0.0,
+    val soldQty: Int = 0,
+    val totalSoldRevenue: Double = 0.0,
+    val qtyDiff: Int = 0,
+    val estimatedSoldCost: Double = 0.0,
+    val grossProfit: Double = 0.0,
+    val cashFlowDiff: Double = 0.0,
+    val profitMarginPct: Double = 0.0,
+    val products: List<AdminProductProfitLossRow> = emptyList()
+)
+
+data class AdminDealerPurchasesPayload(
+    val generatedAt: String? = null,
+    val todayLabel: String = "",
+    val monthLabel: String = "",
+    val today: AdminDealerProfitPeriodReport = AdminDealerProfitPeriodReport(),
+    val thisMonth: AdminDealerProfitPeriodReport = AdminDealerProfitPeriodReport(),
+    val allTime: AdminDealerProfitPeriodReport = AdminDealerProfitPeriodReport(),
+    val recentPurchases: List<AdminDealerPurchaseItem> = emptyList()
+)
+
+data class AdminRecordDealerPurchaseInput(
+    val productId: Long,
+    val quantity: Int,
+    val emptyReturned: Int = 0,
+    val unitBuyPrice: Double,
+    val vanFare: Double = 0.0,
+    val dealerName: String? = null,
+    val vanNumber: String? = null,
+    val invoiceNo: String? = null,
+    val paymentMethod: String = "cash",
+    val paidAmount: Double? = null,
+    val notes: String? = null
+)

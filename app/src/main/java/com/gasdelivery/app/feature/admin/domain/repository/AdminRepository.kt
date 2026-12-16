@@ -10,12 +10,14 @@ import com.gasdelivery.app.feature.admin.domain.model.AdminCreateOrderInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerLookup
 import com.gasdelivery.app.feature.admin.domain.model.AdminDashboardOverview
+import com.gasdelivery.app.feature.admin.domain.model.AdminDealerPurchasesPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminManualSaleInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminOrdersPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminPaymentItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminPriceItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductsPayload
+import com.gasdelivery.app.feature.admin.domain.model.AdminRecordDealerPurchaseInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminRiderItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminSalesAccountsPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminSaveAccountInput
@@ -77,4 +79,8 @@ interface AdminRepository {
     suspend fun deleteBanner(bannerId: Long): AppResult<String>
     suspend fun getSalesAccounts(): AppResult<AdminSalesAccountsPayload>
     suspend fun recordManualSale(input: AdminManualSaleInput): AppResult<String>
+    suspend fun getDealerPurchases(): AppResult<AdminDealerPurchasesPayload>
+    suspend fun recordDealerPurchase(input: AdminRecordDealerPurchaseInput): AppResult<String>
+    suspend fun payDealerPurchaseDue(purchaseId: Long, amount: Double? = null): AppResult<String>
+    suspend fun deleteDealerPurchase(purchaseId: Long): AppResult<String>
 }

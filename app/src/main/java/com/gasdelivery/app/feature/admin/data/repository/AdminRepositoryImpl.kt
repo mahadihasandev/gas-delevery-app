@@ -8,6 +8,8 @@ import com.gasdelivery.app.feature.admin.data.dto.AdminCancelOrderRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminCreateOrderItemDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminCreateOrderRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminManualSaleRequestDto
+import com.gasdelivery.app.feature.admin.data.dto.AdminPayDealerDueRequestDto
+import com.gasdelivery.app.feature.admin.data.dto.AdminRecordDealerPurchaseRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminPriceUpdateItemDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminRejectPaymentRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSaveAccountRequestDto
@@ -30,12 +32,14 @@ import com.gasdelivery.app.feature.admin.domain.model.AdminCreateOrderInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerLookup
 import com.gasdelivery.app.feature.admin.domain.model.AdminDashboardOverview
+import com.gasdelivery.app.feature.admin.domain.model.AdminDealerPurchasesPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminManualSaleInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminOrdersPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminPaymentItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminPriceItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductsPayload
+import com.gasdelivery.app.feature.admin.domain.model.AdminRecordDealerPurchaseInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminRiderItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminSalesAccountsPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminSaveAccountInput
@@ -356,6 +360,51 @@ class AdminRepositoryImpl(
         ) {
             is AppResult.Error -> res
             is AppResult.Success -> AppResult.Success(res.data.message ?: "বিক্রি সেভ হয়েছে।")
+        }
+    }
+
+    override suspend fun getDealerPurchases(): AppResult<AdminDealerPurchasesPayload> =
+        api.getAdminDealerPurchases().mapData { it.toDomain() }
+
+    override suspend fun recordDealerPurchase(input: AdminRecordDealerPurchaseInput): AppResult<String> {
+        return when (
+            val res = api.recordAdminDealerPurchase(
+                AdminRecordDealerPurchaseRequestDto(
+                    productId = input.productId,
+                    quantity = input.quantity,
+                    emptyReturned = input.emptyReturned,
+                    unitBuyPrice = input.unitBuyPrice,
+                    vanFare = input.vanFare,
+                    dealerName = input.dealerName?.trim()?.takeIf { it.isNotBlank() },
+                    vanNumber = input.vanNumber?.trim()?.takeIf { it.isNotBlank() },
+                    invoiceNo = input.invoiceNo?.trim()?.takeIf { it.isNotBlank() },
+                    paymentMethod = input.paymentMethod,
+                    paidAmount = input.paidAmount,
+                    notes = input.notes?.trim()?.takeIf { it.isNotBlank() }
+                )
+            )
+        ) {
+            is AppResult.Error -> res
+            is AppResult.Success -> AppResult.Success(res.data.message ?: "ডিলার ভ্যান ক্রয় সেভ হয়েছে।")
+        }
+    }
+
+    override suspend fun payDealerPurchaseDue(purchaseId: Long, amount: Double?): AppResult<String> {
+        return when (
+            val res = api.payAdminDealerPurchaseDue(
+                purchaseId = purchaseId,
+                request = AdminPayDealerDueRequestDto(amount = amount)
+            )
+        ) {
+            is AppResult.Error -> res
+            is AppResult.Success -> AppResult.Success(res.data.message ?: "বাকি পরিশোধ হয়েছে।")
+        }
+    }
+
+    override suspend fun deleteDealerPurchase(purchaseId: Long): AppResult<String> {
+        return when (val res = api.deleteAdminDealerPurchase(purchaseId)) {
+            is AppResult.Error -> res
+            is AppResult.Success -> AppResult.Success(res.data.message ?: "রেকর্ড মুছে ফেলা হয়েছে।")
         }
     }
 }

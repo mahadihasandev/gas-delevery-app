@@ -90,4 +90,7 @@ sealed interface AppRoute {
 
     @Serializable
     data object AdminSalesAccounts : AppRoute
+
+    @Serializable
+    data object AdminDealerPurchases : AppRoute
 }

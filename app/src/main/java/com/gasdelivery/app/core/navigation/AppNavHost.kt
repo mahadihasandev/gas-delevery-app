@@ -135,6 +135,7 @@ import com.gasdelivery.app.feature.admin.presentation.AdminDailyPricesScreen
 import com.gasdelivery.app.feature.admin.presentation.AdminDashboardEffect
 import com.gasdelivery.app.feature.admin.presentation.AdminDashboardEvent
 import com.gasdelivery.app.feature.admin.presentation.AdminDashboardViewModel
+import com.gasdelivery.app.feature.admin.presentation.AdminDealerPurchasesScreen
 import com.gasdelivery.app.feature.admin.presentation.AdminImageEncoder
 import com.gasdelivery.app.feature.admin.presentation.AdminOpsScreen
 import com.gasdelivery.app.feature.admin.presentation.AdminOpsSection
@@ -395,6 +396,7 @@ fun AppNavHost(
                     currentDestination?.hasRoute<AppRoute.AdminCategories>() == true -> "admin_categories"
                     currentDestination?.hasRoute<AppRoute.AdminBanners>() == true -> "admin_banners"
                     currentDestination?.hasRoute<AppRoute.AdminSalesAccounts>() == true -> "admin_sales_accounts"
+                    currentDestination?.hasRoute<AppRoute.AdminDealerPurchases>() == true -> "admin_dealer_purchases"
                     currentDestination?.hasRoute<AppRoute.AdminAccount>() == true -> "admin_account"
                     else -> ""
                 }
@@ -448,6 +450,10 @@ fun AppNavHost(
                     onNavigateSalesAccounts = {
                         coroutineScope.launch { drawerState.close() }
                         navController.navigate(AppRoute.AdminSalesAccounts) { launchSingleTop = true }
+                    },
+                    onNavigateDealerPurchases = {
+                        coroutineScope.launch { drawerState.close() }
+                        navController.navigate(AppRoute.AdminDealerPurchases) { launchSingleTop = true }
                     },
                     onNavigatePayments = {
                         coroutineScope.launch { drawerState.close() }
@@ -1413,6 +1419,23 @@ fun AppNavHost(
                         )
                         val adminState by adminVm.uiState.collectAsStateWithLifecycle()
                         AdminSalesAccountsScreen(
+                            state = adminState,
+                            onEvent = adminVm::onEvent,
+                            onNavigateBack = { navController.popBackStack() },
+                            onOpenDealerPurchases = {
+                                navController.navigate(AppRoute.AdminDealerPurchases) { launchSingleTop = true }
+                            }
+                        )
+                    }
+
+                    composable<AppRoute.AdminDealerPurchases> { backStackEntry ->
+                        val adminVm = rememberAdminDashboardViewModel(
+                            backStackEntry = backStackEntry,
+                            navController = navController,
+                            appContainer = appContainer
+                        )
+                        val adminState by adminVm.uiState.collectAsStateWithLifecycle()
+                        AdminDealerPurchasesScreen(
                             state = adminState,
                             onEvent = adminVm::onEvent,
                             onNavigateBack = { navController.popBackStack() }
