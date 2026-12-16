@@ -52,7 +52,11 @@ data class AdminRiderOptionDto(
     val name: String,
     val phone: String? = null,
     @SerialName("is_on_duty") val isOnDuty: Boolean = false,
-    @SerialName("active_orders_count") val activeOrdersCount: Int = 0
+    @SerialName("active_orders_count") val activeOrdersCount: Int = 0,
+    val lat: Double? = null,
+    val lng: Double? = null,
+    @SerialName("is_fresh") val isFresh: Boolean = false,
+    @SerialName("last_seen_human") val lastSeenHuman: String? = null
 )
 
 @Serializable
@@ -242,7 +246,11 @@ fun AdminOrdersPayloadDto.toDomain(): AdminOrdersPayload = AdminOrdersPayload(
             name = it.name,
             phone = it.phone,
             isOnDuty = it.isOnDuty,
-            activeOrdersCount = it.activeOrdersCount
+            activeOrdersCount = it.activeOrdersCount,
+            lat = it.lat,
+            lng = it.lng,
+            isFresh = it.isFresh,
+            lastSeenHuman = it.lastSeenHuman
         )
     }
 )

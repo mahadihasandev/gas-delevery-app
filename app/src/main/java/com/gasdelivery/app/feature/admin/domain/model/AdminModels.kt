@@ -24,7 +24,11 @@ data class AdminRiderOption(
     val name: String,
     val phone: String?,
     val isOnDuty: Boolean,
-    val activeOrdersCount: Int
+    val activeOrdersCount: Int,
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val isFresh: Boolean = false,
+    val lastSeenHuman: String? = null
 )
 
 data class AdminOrdersPayload(

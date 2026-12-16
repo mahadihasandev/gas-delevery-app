@@ -24,10 +24,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Call
@@ -36,6 +38,8 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeliveryDining
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FilterList
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.NearMe
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
@@ -61,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -90,6 +95,7 @@ fun AdminOrdersScreen(
     var assignTargetOrder by remember { mutableStateOf<Order?>(null) }
     var cancelTargetOrder by remember { mutableStateOf<Order?>(null) }
     var cancelReason by remember { mutableStateOf("") }
+    var showDispatchMap by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         if (state.orders.isEmpty() && !state.isLoadingOrders) {
@@ -119,11 +125,94 @@ fun AdminOrdersScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
+        // Mode switcher: Orders List vs General Dispatch Map (Customers + Delivery Men + Closest Match)
+        Surface(
+            shape = RoundedCornerShape(AppRadius.md),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AppSpacing.md, vertical = 6.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Surface(
+                    onClick = { showDispatchMap = false },
+                    shape = RoundedCornerShape(AppRadius.sm),
+                    color = if (!showDispatchMap) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
+                            contentDescription = null,
+                            tint = if (!showDispatchMap) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text(
+                            text = "অর্ডার তালিকা",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (!showDispatchMap) Color.White else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+                Surface(
+                    onClick = {
+                        showDispatchMap = true
+                        onEvent(AdminDashboardEvent.LoadOrders())
+                    },
+                    shape = RoundedCornerShape(AppRadius.sm),
+                    color = if (showDispatchMap) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Map,
+                            contentDescription = null,
+                            tint = if (showDispatchMap) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text(
+                            text = "ডিসপ্যাচ ম্যাপ",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (showDispatchMap) Color.White else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+
+        if (showDispatchMap) {
+            AdminGeneralDispatchMap(
+                orders = state.orders,
+                riders = state.activeRiders,
+                canAssign = state.hasPermission("orders.assign"),
+                onRefresh = { onEvent(AdminDashboardEvent.LoadOrders()) },
+                onAssignClick = { order -> assignTargetOrder = order },
+                modifier = Modifier.weight(1f)
+            )
+        } else {
         // Search + Expandable Status Accordion (selected status shown at top, no reload button)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = 8.dp),
+                .padding(horizontal = AppSpacing.md, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OutlinedTextField(
@@ -254,8 +343,12 @@ fun AdminOrdersScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(state.orders, key = { it.code }) { order ->
+                        val closest = remember(order, state.activeRiders) {
+                            closestRiderForOrder(order, state.activeRiders)
+                        }
                         AdminOrderCard(
                             order = order,
+                            closestRider = closest,
                             isSubmitting = state.submittingOrderCode == order.code,
                             canAssign = state.hasPermission("orders.assign") &&
                                 (order.status == OrderStatus.PENDING || order.status == OrderStatus.ASSIGNED),
@@ -277,11 +370,17 @@ fun AdminOrdersScreen(
                 }
             }
         }
+        }
     }
 
-    // Assign Rider Bottom Sheet
+    // Assign Delivery Man Bottom Sheet (Map 2: Customer Location Map + Closest Ranked Delivery Men)
     val targetForAssign = assignTargetOrder
     if (targetForAssign != null) {
+        val rankedRiders = remember(targetForAssign, state.activeRiders) {
+            rankRidersForOrder(targetForAssign, state.activeRiders)
+        }
+        val closestRiderId = rankedRiders.firstOrNull { it.distanceKm != null }?.rider?.id
+
         ModalBottomSheet(
             onDismissRequest = { assignTargetOrder = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -289,28 +388,47 @@ fun AdminOrdersScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = AppSpacing.md, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = "রাইডার নির্বাচন করুন (${targetForAssign.code})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                if (state.activeRiders.isEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "কোনো সক্রিয় রাইডার নেই।",
+                        text = "ডেলিভারি ম্যান নির্বাচন করুন (${targetForAssign.code})",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${targetForAssign.customer.name} · ${listOf(targetForAssign.delivery.area, targetForAssign.delivery.address).filter { it.isNotBlank() }.joinToString(", ")}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // Map 2: Interactive map showing where the customer is + nearby delivery men
+                AdminAssignOrderMapCard(
+                    order = targetForAssign,
+                    rankedRiders = rankedRiders
+                )
+
+                if (rankedRiders.isEmpty()) {
+                    Text(
+                        text = "কোনো সক্রিয় ডেলিভারি ম্যান নেই।",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
-                    state.activeRiders.forEach { rider ->
+                    rankedRiders.forEach { ranked ->
                         RiderPickerRow(
-                            rider = rider,
-                            isCurrentlyAssigned = targetForAssign.rider?.id == rider.id,
+                            rider = ranked.rider,
+                            distanceKm = ranked.distanceKm,
+                            isClosest = closestRiderId != null && ranked.rider.id == closestRiderId,
+                            isCurrentlyAssigned = targetForAssign.rider?.id == ranked.rider.id,
                             onSelect = {
                                 assignTargetOrder = null
-                                onEvent(AdminDashboardEvent.AssignRider(targetForAssign.code, rider.id))
+                                onEvent(AdminDashboardEvent.AssignRider(targetForAssign.code, ranked.rider.id))
                             }
                         )
                     }
@@ -366,6 +484,7 @@ fun AdminOrdersScreen(
 @Composable
 private fun AdminOrderCard(
     order: Order,
+    closestRider: RankedRiderForOrder?,
     isSubmitting: Boolean,
     canAssign: Boolean,
     canCancel: Boolean,
@@ -470,6 +589,33 @@ private fun AdminOrderCard(
             )
         }
 
+        if (canAssign && closestRider != null && closestRider.distanceKm != null) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Surface(
+                shape = RoundedCornerShape(AppRadius.pill),
+                color = SuccessGreen.copy(alpha = 0.12f)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.NearMe,
+                        contentDescription = null,
+                        tint = SuccessGreen,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = "সবচেয়ে কাছে: ${closestRider.rider.name} · ${formatDispatchDistance(closestRider.distanceKm)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF15803D)
+                    )
+                }
+            }
+        }
+
         if (canAssign || canCancel) {
             Spacer(modifier = Modifier.height(10.dp))
             Row(
@@ -504,16 +650,19 @@ private fun AdminOrderCard(
 @Composable
 private fun RiderPickerRow(
     rider: AdminRiderOption,
+    distanceKm: Double?,
+    isClosest: Boolean,
     isCurrentlyAssigned: Boolean,
     onSelect: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(AppRadius.md),
-        color = if (isCurrentlyAssigned) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        color = when {
+            isCurrentlyAssigned -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+            isClosest -> SuccessGreen.copy(alpha = 0.11f)
+            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
         },
+        border = if (isClosest) BorderStroke(1.dp, SuccessGreen.copy(alpha = 0.5f)) else null,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onSelect)
@@ -532,27 +681,59 @@ private fun RiderPickerRow(
             Icon(
                 imageVector = Icons.Rounded.DeliveryDining,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = if (isClosest) SuccessGreen else MaterialTheme.colorScheme.primary
             )
             Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = rider.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (isClosest) {
+                        Surface(
+                            shape = RoundedCornerShape(AppRadius.pill),
+                            color = SuccessGreen.copy(alpha = 0.18f)
+                        ) {
+                            Text(
+                                text = "সবচেয়ে কাছে",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF15803D),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                }
                 Text(
-                    text = rider.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "${if (rider.isOnDuty) "অন-ডিউটি" else "অফলাইন"} · ${rider.activeOrdersCount}টি সক্রিয় অর্ডার",
+                    text = "${if (rider.isOnDuty) "অন-ডিউটি" else "অফলাইন"} · ${rider.activeOrdersCount}টি সক্রিয় অর্ডার" +
+                        (rider.lastSeenHuman?.let { " · $it" } ?: ""),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            if (isCurrentlyAssigned) {
-                Text(
-                    text = "বর্তমান",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
+            Column(horizontalAlignment = Alignment.End) {
+                if (distanceKm != null) {
+                    Text(
+                        text = formatDispatchDistance(distanceKm),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (isClosest) Color(0xFF15803D) else MaterialTheme.colorScheme.primary
+                    )
+                }
+                if (isCurrentlyAssigned) {
+                    Text(
+                        text = "বর্তমান",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }
