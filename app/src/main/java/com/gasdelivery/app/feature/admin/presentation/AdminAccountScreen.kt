@@ -94,6 +94,7 @@ import com.gasdelivery.app.core.common.util.asString
 import com.gasdelivery.app.core.designsystem.components.AppButton
 import com.gasdelivery.app.core.designsystem.components.AppButtonVariant
 import com.gasdelivery.app.core.designsystem.components.AppCard
+import com.gasdelivery.app.core.designsystem.components.AppSegmentedControl
 import com.gasdelivery.app.core.designsystem.components.AppearancePreferenceCard
 import com.gasdelivery.app.core.designsystem.theme.AppRadius
 import com.gasdelivery.app.core.designsystem.theme.AppSpacing
@@ -147,28 +148,28 @@ fun AdminAccountScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(AppSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // 1. Signed-In Profile Card + Edit Profile / Change Password trigger
+        // 1. Compact Signed-In Profile Card + Edit Profile / Change Password trigger
         item(key = "admin_profile_card") {
             AppCard(contentPadding = PaddingValues(0.dp)) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Brush.horizontalGradient(listOf(DeepNavy, DeepNavyMid)))
-                        .padding(AppSpacing.md)
+                        .padding(12.dp)
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             val initial = admin?.name?.trim()?.firstOrNull()?.uppercase() ?: "A"
                             Box(
                                 modifier = Modifier
-                                    .size(58.dp)
+                                    .size(48.dp)
                                     .let { base ->
                                         if (onUploadAvatarUri != null && !isUploadingAvatar) {
                                             base.clickable { avatarPicker.launch("image/*") }
@@ -179,7 +180,7 @@ fun AdminAccountScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(54.dp)
+                                        .size(44.dp)
                                         .align(Alignment.Center)
                                         .clip(CircleShape)
                                         .background(Brush.linearGradient(listOf(FlameOrange, FlameAmber)))
@@ -188,7 +189,7 @@ fun AdminAccountScreen(
                                 ) {
                                     Text(
                                         text = initial,
-                                        style = MaterialTheme.typography.titleLarge,
+                                        style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = Color.White
                                     )
@@ -215,7 +216,7 @@ fun AdminAccountScreen(
                                             CircularProgressIndicator(
                                                 color = Color.White,
                                                 strokeWidth = 2.dp,
-                                                modifier = Modifier.size(20.dp)
+                                                modifier = Modifier.size(18.dp)
                                             )
                                         }
                                     }
@@ -223,7 +224,7 @@ fun AdminAccountScreen(
                                 if (onUploadAvatarUri != null) {
                                     Box(
                                         modifier = Modifier
-                                            .size(21.dp)
+                                            .size(18.dp)
                                             .align(Alignment.BottomEnd)
                                             .clip(CircleShape)
                                             .background(Color.White)
@@ -234,7 +235,7 @@ fun AdminAccountScreen(
                                             imageVector = Icons.Rounded.CameraAlt,
                                             contentDescription = "Upload photo",
                                             tint = DeepNavy,
-                                            modifier = Modifier.size(12.dp)
+                                            modifier = Modifier.size(11.dp)
                                         )
                                     }
                                 }
@@ -242,22 +243,18 @@ fun AdminAccountScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = admin?.name ?: "Admin",
-                                    style = MaterialTheme.typography.titleMedium,
+                                    style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
                                 )
                                 Text(
-                                    text = admin?.email ?: "",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.8f)
+                                    text = listOfNotNull(admin?.email?.takeIf { it.isNotBlank() }, admin?.phone?.takeIf { it.isNotBlank() })
+                                        .joinToString(" · "),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White.copy(alpha = 0.8f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                if (!admin?.phone.isNullOrBlank()) {
-                                    Text(
-                                        text = admin?.phone.orEmpty(),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White.copy(alpha = 0.72f)
-                                    )
-                                }
                             }
                             Surface(
                                 shape = RoundedCornerShape(AppRadius.pill),
@@ -268,7 +265,7 @@ fun AdminAccountScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
                         }
@@ -280,7 +277,7 @@ fun AdminAccountScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center
                             ) {
@@ -288,12 +285,12 @@ fun AdminAccountScreen(
                                     imageVector = Icons.Rounded.Password,
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "প্রোফাইল ও পাসওয়ার্ড পরিবর্তন করুন",
-                                    style = MaterialTheme.typography.labelLarge,
+                                    style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = Color.White
                                 )
@@ -304,10 +301,10 @@ fun AdminAccountScreen(
             }
         }
 
-        // 2. Staff Account Management (Strictly Admin-only: Admin, Manager, Rider accounts)
+        // 2. Compact Staff Account Management (Strictly Admin-only)
         if (canManageAccounts) {
             item(key = "account_management_header") {
-                AppCard(contentPadding = PaddingValues(14.dp)) {
+                AppCard(contentPadding = PaddingValues(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -315,69 +312,86 @@ fun AdminAccountScreen(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.ManageAccounts,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(19.dp)
                             )
-                            Column {
-                                Text(
-                                    text = "অ্যাকাউন্ট ম্যানেজমেন্ট (Account Management)",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "অ্যাডমিন, ম্যানেজার ও রাইডার তৈরি, পাসওয়ার্ড ও অনুমতি নিয়ন্ত্রণ",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            Text(
+                                text = "অ্যাকাউন্ট ম্যানেজমেন্ট (${state.accounts.size})",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                        IconButton(onClick = { onEvent(AdminDashboardEvent.LoadAccounts()) }) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = "Refresh accounts")
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val roleFilters = listOf(
-                            "all" to "সব",
-                            "admin" to "অ্যাডমিন",
-                            "manager" to "ম্যানেজার",
-                            "rider" to "রাইডার"
-                        )
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.weight(1f)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            items(roleFilters) { (key, label) ->
-                                FilterChip(
-                                    selected = state.accountRoleFilter == key,
-                                    onClick = { onEvent(AdminDashboardEvent.LoadAccounts(key)) },
-                                    label = { Text(label) }
+                            IconButton(
+                                onClick = { onEvent(AdminDashboardEvent.LoadAccounts()) },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Refresh,
+                                    contentDescription = "Refresh accounts",
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
+                            Surface(
+                                onClick = {
+                                    editingAccount = null
+                                    showStaffFormSheet = true
+                                },
+                                shape = RoundedCornerShape(AppRadius.sm),
+                                color = MaterialTheme.colorScheme.primary
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Add,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Text(
+                                        text = "যোগ",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                }
+                            }
                         }
-                        AppButton(
-                            text = "যোগ",
-                            onClick = {
-                                editingAccount = null
-                                showStaffFormSheet = true
-                            },
-                            leadingIcon = Icons.Rounded.Add,
-                            fillWidth = false
-                        )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    val roleFilters = listOf(
+                        "all" to "সব",
+                        "admin" to "অ্যাডমিন",
+                        "manager" to "ম্যানেজার",
+                        "rider" to "রাইডার"
+                    )
+                    val selectedRolePair = roleFilters.firstOrNull { it.first == state.accountRoleFilter }
+                        ?: roleFilters.first()
+                    AppSegmentedControl(
+                        options = roleFilters,
+                        selected = selectedRolePair,
+                        onSelect = { (key, _) -> onEvent(AdminDashboardEvent.LoadAccounts(key)) },
+                        labelProvider = { it.second },
+                        height = 36.dp
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     when {
                         state.isLoadingAccounts && state.accounts.isEmpty() -> {
@@ -439,7 +453,7 @@ fun AdminAccountScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { showPermissionsCard = !showPermissionsCard }
-                        .padding(14.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -488,35 +502,7 @@ fun AdminAccountScreen(
             }
         }
 
-        // 4. Web Dashboard shortcut
-        item(key = "web_dashboard_link") {
-            AppCard {
-                Text(
-                    text = "সম্পূর্ণ ওয়েব ড্যাশবোর্ড (Web Admin)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "ব্যানার ও পণ্যের ছবি ক্রপ/আপলোড, ব্র্যান্ড ও ক্যাটাগরির জন্য ব্রাউজারে খুলুন।",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                AppButton(
-                    text = "ওয়েব ড্যাশবোর্ড খুলুন",
-                    onClick = {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(webDashboardUrl)))
-                        }
-                    },
-                    variant = AppButtonVariant.Outlined,
-                    leadingIcon = Icons.Rounded.OpenInBrowser
-                )
-            }
-        }
-
-        // 5. Appearance & Sign Out
+        // 4. Appearance & Sign Out
         item(key = "appearance") {
             AppearancePreferenceCard(
                 isDarkMode = isDarkMode,
@@ -625,8 +611,8 @@ private fun StaffAccountRow(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

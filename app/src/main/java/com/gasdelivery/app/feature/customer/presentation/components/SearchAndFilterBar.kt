@@ -57,7 +57,7 @@ fun SearchAndFilterBar(
             tonalElevation = 0.dp,
             modifier = Modifier
                 .weight(1f)
-                .height(44.dp)
+                .height(40.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -112,7 +112,7 @@ fun SearchAndFilterBar(
             border = if (hasActiveFilters) null else subtleBorder,
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,
-            modifier = Modifier.size(44.dp)
+            modifier = Modifier.size(40.dp)
         ) {
             Box(
                 modifier = Modifier.fillMaxSize(),

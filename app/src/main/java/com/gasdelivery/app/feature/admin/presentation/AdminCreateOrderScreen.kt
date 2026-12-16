@@ -47,6 +47,7 @@ import com.gasdelivery.app.core.common.util.Formatters
 import com.gasdelivery.app.core.designsystem.components.AppButton
 import com.gasdelivery.app.core.designsystem.components.AppCard
 import com.gasdelivery.app.core.designsystem.components.AppTopBar
+import com.gasdelivery.app.core.designsystem.components.CompactSearchBar
 import com.gasdelivery.app.core.designsystem.theme.AppRadius
 import com.gasdelivery.app.core.designsystem.theme.AppSpacing
 import com.gasdelivery.app.core.designsystem.theme.SuccessGreen
@@ -229,14 +230,10 @@ fun AdminCreateOrderScreen(
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
-                        OutlinedTextField(
+                        CompactSearchBar(
                             value = productSearch,
                             onValueChange = { productSearch = it },
-                            placeholder = { Text("ব্র্যান্ড বা পণ্য খুঁজুন...") },
-                            singleLine = true,
-                            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                            shape = RoundedCornerShape(AppRadius.md),
-                            modifier = Modifier.fillMaxWidth()
+                            placeholder = "ব্র্যান্ড বা পণ্য খুঁজুন..."
                         )
                         val typeChips = listOf(
                             "all" to "সব",

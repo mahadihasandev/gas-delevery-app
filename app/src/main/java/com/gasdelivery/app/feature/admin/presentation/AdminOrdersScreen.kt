@@ -77,6 +77,8 @@ import com.gasdelivery.app.core.common.util.asString
 import com.gasdelivery.app.core.designsystem.components.AppButton
 import com.gasdelivery.app.core.designsystem.components.AppButtonVariant
 import com.gasdelivery.app.core.designsystem.components.AppCard
+import com.gasdelivery.app.core.designsystem.components.AppSegmentedControl
+import com.gasdelivery.app.core.designsystem.components.CompactSearchBar
 import com.gasdelivery.app.core.designsystem.components.StateContent
 import com.gasdelivery.app.core.designsystem.theme.AppRadius
 import com.gasdelivery.app.core.designsystem.theme.AppSpacing
@@ -127,78 +129,22 @@ fun AdminOrdersScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        // Mode switcher: Orders List vs General Dispatch Map (Customers + Delivery Men + Closest Match)
-        Surface(
-            shape = RoundedCornerShape(AppRadius.md),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = 6.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Surface(
-                    onClick = { showDispatchMap = false },
-                    shape = RoundedCornerShape(AppRadius.sm),
-                    color = if (!showDispatchMap) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
-                            contentDescription = null,
-                            tint = if (!showDispatchMap) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text(
-                            text = "অর্ডার তালিকা",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (!showDispatchMap) Color.White else MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-                Surface(
-                    onClick = {
-                        showDispatchMap = true
-                        onEvent(AdminDashboardEvent.LoadOrders())
-                    },
-                    shape = RoundedCornerShape(AppRadius.sm),
-                    color = if (showDispatchMap) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Map,
-                            contentDescription = null,
-                            tint = if (showDispatchMap) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text(
-                            text = "ডিসপ্যাচ ম্যাপ",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (showDispatchMap) Color.White else MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-        }
+        // Sliding mode switcher: Orders List vs General Dispatch Map
+        val orderModes = listOf(false, true)
+        AppSegmentedControl(
+            options = orderModes,
+            selected = showDispatchMap,
+            onSelect = { isMap ->
+                showDispatchMap = isMap
+                if (isMap) onEvent(AdminDashboardEvent.LoadOrders())
+            },
+            labelProvider = { isMap -> if (isMap) "ডিসপ্যাচ ম্যাপ" else "অর্ডার তালিকা" },
+            iconProvider = { isMap ->
+                if (isMap) Icons.Rounded.Map else Icons.AutoMirrored.Rounded.ReceiptLong
+            },
+            height = 38.dp,
+            modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = 6.dp)
+        )
 
         if (showDispatchMap) {
             AdminGeneralDispatchMap(
@@ -217,20 +163,11 @@ fun AdminOrdersScreen(
                 .padding(horizontal = AppSpacing.md, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedTextField(
+            CompactSearchBar(
                 value = state.orderSearch,
                 onValueChange = { onEvent(AdminDashboardEvent.OrderSearchChanged(it)) },
-                placeholder = { Text("অর্ডার কোড, নাম বা ফোন খুঁজুন...") },
-                singleLine = true,
-                shape = RoundedCornerShape(AppRadius.md),
-                trailingIcon = {
-                    IconButton(onClick = { onEvent(AdminDashboardEvent.LoadOrders()) }) {
-                        Icon(Icons.Rounded.Search, contentDescription = "Search")
-                    }
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onEvent(AdminDashboardEvent.LoadOrders()) }),
-                modifier = Modifier.fillMaxWidth()
+                placeholder = "অর্ডার কোড, নাম বা ফোন খুঁজুন...",
+                onSearch = { onEvent(AdminDashboardEvent.LoadOrders()) }
             )
 
             AppCard(

@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -37,6 +40,8 @@ import com.gasdelivery.app.core.storage.SessionState
 import com.gasdelivery.app.di.AppContainer
 import com.gasdelivery.app.feature.auth.presentation.LoginScreen
 import com.gasdelivery.app.feature.customer.presentation.components.CustomerOrderCard
+import com.gasdelivery.app.feature.order.domain.model.OrderStatus
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,63 +79,96 @@ fun CustomerOrdersScreen(
         return
     }
 
+    val tabs = listOf(CustomerOrdersTab.ACTIVE, CustomerOrdersTab.PAST)
+    val pagerState = rememberPagerState(
+        initialPage = tabs.indexOf(state.selectedTab).coerceAtLeast(0),
+        pageCount = { tabs.size }
+    )
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(pagerState.currentPage) {
+        val currentTab = tabs[pagerState.currentPage]
+        if (currentTab != state.selectedTab) {
+            viewModel.onEvent(CustomerOrdersEvent.SelectTab(currentTab))
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         AppSegmentedControl(
-            options = listOf(CustomerOrdersTab.ACTIVE, CustomerOrdersTab.PAST),
-            selected = state.selectedTab,
-            onSelect = { viewModel.onEvent(CustomerOrdersEvent.SelectTab(it)) },
+            options = tabs,
+            selected = tabs[pagerState.currentPage],
+            onSelect = { tab ->
+                viewModel.onEvent(CustomerOrdersEvent.SelectTab(tab))
+                val idx = tabs.indexOf(tab).coerceAtLeast(0)
+                scope.launch { pagerState.animateScrollToPage(idx) }
+            },
             labelProvider = { tab ->
                 when (tab) {
                     CustomerOrdersTab.ACTIVE -> stringResource(R.string.customer_orders_active)
                     CustomerOrdersTab.PAST -> stringResource(R.string.customer_orders_past)
                 }
             },
+            height = 38.dp,
+            pagerPosition = pagerState.currentPage + pagerState.currentPageOffsetFraction,
             modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm)
         )
 
-        PullToRefreshBox(
-            isRefreshing = state.isRefreshing,
-            onRefresh = { viewModel.onEvent(CustomerOrdersEvent.Refresh) },
-            modifier = Modifier.fillMaxSize()
-        ) {
-            when {
-                state.isLoading -> {
-                    AppLoadingState(
-                        message = "Loading your orders…",
-                        subtitle = "Checking live delivery status"
-                    )
-                }
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) { pageIndex ->
+            val pageTab = tabs[pageIndex]
+            val pageOrders = state.orders.filter { order ->
+                val isTerminal = order.status == OrderStatus.DELIVERED || order.status == OrderStatus.CANCELLED
+                if (pageTab == CustomerOrdersTab.ACTIVE) !isTerminal else isTerminal
+            }
 
-                state.error != null && state.orders.isEmpty() -> {
-                    ErrorState(
-                        message = state.error?.asString() ?: stringResource(R.string.error_generic),
-                        actionLabel = stringResource(R.string.retry),
-                        onRetry = { viewModel.onEvent(CustomerOrdersEvent.Retry) }
-                    )
-                }
+            PullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = { viewModel.onEvent(CustomerOrdersEvent.Refresh) },
+                modifier = Modifier.fillMaxSize()
+            ) {
+                when {
+                    state.isLoading -> {
+                        AppLoadingState(
+                            message = "Loading your orders…",
+                            subtitle = "Checking live delivery status"
+                        )
+                    }
 
-                state.filteredOrders.isEmpty() -> {
-                    EmptyState(
-                        title = stringResource(R.string.empty_title),
-                        message = stringResource(R.string.customer_orders_empty),
-                        actionLabel = stringResource(R.string.cart_browse_cta),
-                        onAction = onBrowseShop
-                    )
-                }
+                    state.error != null && state.orders.isEmpty() -> {
+                        ErrorState(
+                            message = state.error?.asString() ?: stringResource(R.string.error_generic),
+                            actionLabel = stringResource(R.string.retry),
+                            onRetry = { viewModel.onEvent(CustomerOrdersEvent.Retry) }
+                        )
+                    }
 
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(AppSpacing.md),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
-                    ) {
-                        items(state.filteredOrders, key = { it.code }) { order ->
-                            CustomerOrderCard(
-                                order = order,
-                                onClick = { onOpenTracking(order.code) },
-                                onTrackClick = { onOpenTracking(order.code) },
-                                onReorderClick = onBrowseShop
-                            )
+                    pageOrders.isEmpty() -> {
+                        EmptyState(
+                            title = stringResource(R.string.empty_title),
+                            message = stringResource(R.string.customer_orders_empty),
+                            actionLabel = stringResource(R.string.cart_browse_cta),
+                            onAction = onBrowseShop
+                        )
+                    }
+
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(AppSpacing.md),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+                        ) {
+                            items(pageOrders, key = { it.code }) { order ->
+                                CustomerOrderCard(
+                                    order = order,
+                                    onClick = { onOpenTracking(order.code) },
+                                    onTrackClick = { onOpenTracking(order.code) },
+                                    onReorderClick = onBrowseShop
+                                )
+                            }
                         }
                     }
                 }

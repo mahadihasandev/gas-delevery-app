@@ -62,6 +62,7 @@ import com.gasdelivery.app.core.common.util.asString
 import com.gasdelivery.app.core.designsystem.components.AppButton
 import com.gasdelivery.app.core.designsystem.components.AppButtonVariant
 import com.gasdelivery.app.core.designsystem.components.AppCard
+import com.gasdelivery.app.core.designsystem.components.AppSegmentedControl
 import com.gasdelivery.app.core.designsystem.components.StateContent
 import com.gasdelivery.app.core.designsystem.components.VECTOR_MAP_STYLE_URL
 import com.gasdelivery.app.core.designsystem.components.createCrispPinBitmap
@@ -125,30 +126,40 @@ fun AdminRidersTrackingScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
+        val availableModes = buildList {
+            if (state.hasPermission("riders.view")) add(AdminRidersMode.LIST)
+            if (state.hasPermission("tracking.view")) add(AdminRidersMode.MAP)
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = 8.dp),
+                .padding(horizontal = AppSpacing.md, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (state.hasPermission("riders.view")) {
-                FilterChip(
-                    selected = state.ridersMode == AdminRidersMode.LIST,
-                    onClick = { onEvent(AdminDashboardEvent.SelectRidersMode(AdminRidersMode.LIST)) },
-                    label = { Text("রাইডার ও ক্যাশ") },
-                    leadingIcon = { Icon(Icons.Rounded.LocalShipping, null, modifier = Modifier.size(16.dp)) }
+            if (availableModes.isNotEmpty()) {
+                AppSegmentedControl(
+                    options = availableModes,
+                    selected = if (state.ridersMode in availableModes) state.ridersMode else availableModes.first(),
+                    onSelect = { onEvent(AdminDashboardEvent.SelectRidersMode(it)) },
+                    labelProvider = { mode ->
+                        when (mode) {
+                            AdminRidersMode.LIST -> "রাইডার ও ক্যাশ"
+                            AdminRidersMode.MAP -> "লাইভ ম্যাপ (GPS)"
+                        }
+                    },
+                    iconProvider = { mode ->
+                        when (mode) {
+                            AdminRidersMode.LIST -> Icons.Rounded.LocalShipping
+                            AdminRidersMode.MAP -> Icons.Rounded.Map
+                        }
+                    },
+                    height = 38.dp,
+                    modifier = Modifier.weight(1f)
                 )
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
             }
-            if (state.hasPermission("tracking.view")) {
-                FilterChip(
-                    selected = state.ridersMode == AdminRidersMode.MAP,
-                    onClick = { onEvent(AdminDashboardEvent.SelectRidersMode(AdminRidersMode.MAP)) },
-                    label = { Text("লাইভ ম্যাপ (GPS)") },
-                    leadingIcon = { Icon(Icons.Rounded.Map, null, modifier = Modifier.size(16.dp)) }
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
             IconButton(
                 onClick = {
                     if (state.ridersMode == AdminRidersMode.LIST) {
@@ -156,7 +167,8 @@ fun AdminRidersTrackingScreen(
                     } else {
                         onEvent(AdminDashboardEvent.RefreshTracking)
                     }
-                }
+                },
+                modifier = Modifier.size(38.dp)
             ) {
                 Icon(Icons.Rounded.Refresh, contentDescription = "Refresh")
             }

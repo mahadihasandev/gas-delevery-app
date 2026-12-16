@@ -87,6 +87,7 @@ import com.gasdelivery.app.core.common.util.asString
 import com.gasdelivery.app.core.designsystem.components.AppButton
 import com.gasdelivery.app.core.designsystem.components.AppButtonVariant
 import com.gasdelivery.app.core.designsystem.components.AppCard
+import com.gasdelivery.app.core.designsystem.components.CompactSearchBar
 import com.gasdelivery.app.core.designsystem.components.StateContent
 import com.gasdelivery.app.core.designsystem.theme.AppRadius
 import com.gasdelivery.app.core.designsystem.theme.AppSpacing
@@ -478,30 +479,41 @@ private fun AdminProductsPane(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedTextField(
+            CompactSearchBar(
                 value = state.productSearch,
                 onValueChange = { onEvent(AdminDashboardEvent.ProductSearchChanged(it)) },
-                placeholder = { Text("পণ্য বা SKU খুঁজুন...") },
-                singleLine = true,
-                shape = RoundedCornerShape(AppRadius.md),
-                trailingIcon = {
-                    IconButton(onClick = { onEvent(AdminDashboardEvent.RefreshProducts) }) {
-                        Icon(Icons.Rounded.Search, contentDescription = "Search")
-                    }
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onEvent(AdminDashboardEvent.RefreshProducts) }),
+                placeholder = "পণ্য বা SKU খুঁজুন...",
+                onSearch = { onEvent(AdminDashboardEvent.RefreshProducts) },
                 modifier = Modifier.weight(1f)
             )
-            AppButton(
-                text = "যোগ",
+            Surface(
                 onClick = {
                     editingProduct = null
                     showFormSheet = true
                 },
-                leadingIcon = Icons.Rounded.Add,
-                fillWidth = false
-            )
+                shape = RoundedCornerShape(AppRadius.md),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.height(40.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        tint = androidx.compose.ui.graphics.Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "যোগ",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = androidx.compose.ui.graphics.Color.White
+                    )
+                }
+            }
         }
 
         StateContent(
@@ -843,19 +855,11 @@ private fun AdminCustomersPane(
     var editingCustomer by remember { mutableStateOf<AdminCustomerItem?>(null) }
 
     Column(modifier = modifier.fillMaxSize()) {
-        OutlinedTextField(
+        CompactSearchBar(
             value = state.customerSearch,
             onValueChange = { onEvent(AdminDashboardEvent.CustomerSearchChanged(it)) },
-            placeholder = { Text("নাম, ফোন, ইমেইল বা এলাকা খুঁজুন...") },
-            singleLine = true,
-            shape = RoundedCornerShape(AppRadius.md),
-            trailingIcon = {
-                IconButton(onClick = { onEvent(AdminDashboardEvent.RefreshCustomers) }) {
-                    Icon(Icons.Rounded.Search, contentDescription = "Search")
-                }
-            },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onEvent(AdminDashboardEvent.RefreshCustomers) }),
+            placeholder = "নাম, ফোন, ইমেইল বা এলাকা খুঁজুন...",
+            onSearch = { onEvent(AdminDashboardEvent.RefreshCustomers) },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = AppSpacing.md, vertical = 4.dp)
