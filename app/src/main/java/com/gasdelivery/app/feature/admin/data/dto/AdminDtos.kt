@@ -97,6 +97,12 @@ data class AdminSettleCashRequestDto(
 )
 
 @Serializable
+data class AdminSetRiderLocationRequestDto(
+    val lat: Double,
+    val lng: Double
+)
+
+@Serializable
 data class AdminSettleCashResultDto(
     @SerialName("settlement_id") val settlementId: Long = 0,
     @SerialName("rider_id") val riderId: Long = 0,

@@ -74,6 +74,7 @@ data class AdminDashboardUiState(
     val riders: List<AdminRiderItem> = emptyList(),
     val ridersError: UiText? = null,
     val settlingRiderId: Long? = null,
+    val pinningRiderId: Long? = null,
     val isLoadingTracking: Boolean = false,
     val tracking: AdminTrackingPayload? = null,
     val trackingError: UiText? = null,
@@ -167,6 +168,7 @@ sealed interface AdminDashboardEvent : UiEvent {
     data object RefreshRiders : AdminDashboardEvent
     data object RefreshTracking : AdminDashboardEvent
     data class SettleRiderCash(val riderId: Long, val notes: String?) : AdminDashboardEvent
+    data class SetRiderLocation(val riderId: Long, val lat: Double, val lng: Double) : AdminDashboardEvent
 
     data class SelectOpsSection(val section: AdminOpsSection) : AdminDashboardEvent
     data class LoadPayments(val status: String? = null) : AdminDashboardEvent
@@ -294,6 +296,7 @@ class AdminDashboardViewModel(
             AdminDashboardEvent.RefreshRiders -> refreshRiders()
             AdminDashboardEvent.RefreshTracking -> refreshTracking()
             is AdminDashboardEvent.SettleRiderCash -> settleCash(event.riderId, event.notes)
+            is AdminDashboardEvent.SetRiderLocation -> setRiderLocation(event.riderId, event.lat, event.lng)
 
             is AdminDashboardEvent.SelectOpsSection -> {
                 updateState { copy(activeOpsSection = event.section) }
@@ -1141,6 +1144,25 @@ class AdminDashboardViewModel(
             },
             onError = { err ->
                 updateState { copy(busyBannerId = null) }
+                sendEffect(AdminDashboardEffect.ShowError(err.toUiText()))
+            }
+        )
+    }
+
+    private fun setRiderLocation(riderId: Long, lat: Double, lng: Double) {
+        if (currentState.pinningRiderId != null) return
+        executeResult(
+            call = { adminRepository.setRiderLocation(riderId, lat, lng) },
+            onStart = { updateState { copy(pinningRiderId = riderId) } },
+            onSuccess = { msg ->
+                updateState { copy(pinningRiderId = null) }
+                sendEffect(AdminDashboardEffect.ShowSuccess(msg))
+                refreshRiders()
+                refreshTracking()
+                loadOrders(currentState.selectedOrderStatus, currentState.orderSearch)
+            },
+            onError = { err ->
+                updateState { copy(pinningRiderId = null) }
                 sendEffect(AdminDashboardEffect.ShowError(err.toUiText()))
             }
         )

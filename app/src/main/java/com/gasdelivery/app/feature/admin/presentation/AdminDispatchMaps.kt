@@ -1,7 +1,11 @@
 package com.gasdelivery.app.feature.admin.presentation
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
+import android.location.Geocoder
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,27 +18,35 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CropFree
 import androidx.compose.material.icons.rounded.DeliveryDining
+import androidx.compose.material.icons.rounded.EditLocationAlt
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.NearMe
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,8 +75,15 @@ import com.gasdelivery.app.core.designsystem.theme.AppSpacing
 import com.gasdelivery.app.core.designsystem.theme.InfoBlue
 import com.gasdelivery.app.core.designsystem.theme.SuccessGreen
 import com.gasdelivery.app.feature.admin.domain.model.AdminRiderOption
+import com.gasdelivery.app.feature.location.service.LocationPermissionHelper
 import com.gasdelivery.app.feature.order.domain.model.Order
 import com.gasdelivery.app.feature.order.domain.model.OrderStatus
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.Locale
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -847,5 +866,279 @@ private fun fitPointsOnMap(
     }.onFailure {
         val update = CameraUpdateFactory.newLatLngZoom(fallback, 15.0)
         if (animate) map.animateCamera(update, 300) else map.moveCamera(update)
+    }
+}
+
+// ============================================================================
+// MANUAL RIDER MAP LOCATION PICKER SHEET (Uber/Pathao-style center pin + tap)
+// ============================================================================
+
+@OptIn(ExperimentalMaterial3Api::class)
+@SuppressLint("MissingPermission", "ClickableViewAccessibility")
+@Composable
+fun AdminSetRiderLocationSheet(
+    riderId: Long,
+    riderName: String,
+    initialLat: Double?,
+    initialLng: Double?,
+    isSaving: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (lat: Double, lng: Double) -> Unit
+) {
+    val context = LocalContext.current
+    val startPoint = remember(riderId, initialLat, initialLng) {
+        if (initialLat != null && initialLng != null) LatLng(initialLat, initialLng)
+        else LatLng(23.8915, 90.3210) // Ashulia / Savar default
+    }
+
+    var selectedPoint by remember(riderId) { mutableStateOf(startPoint) }
+    var resolvedAddress by remember(riderId) { mutableStateOf<String?>(null) }
+    var isFetchingMyGps by remember { mutableStateOf(false) }
+    var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
+    val mapView = rememberCrispVectorMapView("manual_rider_pin_$riderId")
+
+    fun moveToAdminCurrentGps() {
+        isFetchingMyGps = true
+        val client = LocationServices.getFusedLocationProviderClient(context)
+        val token = CancellationTokenSource()
+        client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, token.token)
+            .addOnSuccessListener { loc ->
+                isFetchingMyGps = false
+                if (loc != null) {
+                    val pt = LatLng(loc.latitude, loc.longitude)
+                    selectedPoint = pt
+                    mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(pt, 17.0), 320)
+                }
+            }
+            .addOnFailureListener { isFetchingMyGps = false }
+    }
+
+    val gpsPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val granted = results[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            results[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) moveToAdminCurrentGps()
+    }
+
+    LaunchedEffect(mapView) {
+        mapView.getMapAsync { map ->
+            mapRef = map
+            map.uiSettings.apply {
+                isCompassEnabled = false
+                isRotateGesturesEnabled = false
+                isTiltGesturesEnabled = false
+                isLogoEnabled = false
+                isAttributionEnabled = false
+            }
+            map.setMinZoomPreference(5.0)
+            map.setMaxZoomPreference(20.0)
+            map.cameraPosition = CameraPosition.Builder()
+                .target(startPoint)
+                .zoom(if (initialLat != null) 16.5 else 14.5)
+                .build()
+
+            map.setStyle(Style.Builder().fromUri(VECTOR_MAP_STYLE_URL))
+
+            map.addOnCameraIdleListener {
+                val target = map.cameraPosition.target
+                if (target != null) {
+                    selectedPoint = target
+                }
+            }
+
+            map.addOnMapClickListener { clicked ->
+                selectedPoint = clicked
+                map.animateCamera(CameraUpdateFactory.newLatLng(clicked), 260)
+                true
+            }
+        }
+    }
+
+    // Reverse-geocode human-readable area name whenever pin settles
+    LaunchedEffect(selectedPoint) {
+        resolvedAddress = withContext(Dispatchers.IO) {
+            runCatching {
+                @Suppress("DEPRECATION")
+                val list = Geocoder(context, Locale.getDefault())
+                    .getFromLocation(selectedPoint.latitude, selectedPoint.longitude, 1)
+                val addr = list?.firstOrNull()
+                addr?.getAddressLine(0)?.takeIf { it.isNotBlank() }
+                    ?: listOfNotNull(addr?.subLocality, addr?.locality, addr?.subAdminArea)
+                        .filter { it.isNotBlank() }
+                        .joinToString(", ")
+                        .takeIf { it.isNotBlank() }
+            }.getOrNull()
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = AppSpacing.md, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.EditLocationAlt,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "লোকেশন পিন করুন — $riderName",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "ম্যাপ সরান অথবা যেকোনো জায়গায় ট্যাপ করে পিন বসান",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            // Interactive Vector Map with fixed center crosshair pin
+            AppCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(315.dp),
+                elevationDp = 0.dp,
+                contentPadding = PaddingValues(0.dp)
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+
+                    // Fixed center teardrop pin (Uber/Pathao style)
+                    Box(
+                        modifier = Modifier.align(Alignment.Center),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .offset(y = 2.dp)
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.28f))
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.LocationOn,
+                            contentDescription = "Selected pin",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .offset(y = (-18).dp)
+                                .size(42.dp)
+                        )
+                    }
+
+                    // Top-left 1-tap "Use My GPS" pill (handy when delivery man is at shop/depot)
+                    Surface(
+                        onClick = {
+                            if (LocationPermissionHelper.hasAnyLocation(context)) {
+                                moveToAdminCurrentGps()
+                            } else {
+                                gpsPermissionLauncher.launch(
+                                    arrayOf(
+                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                    )
+                                )
+                            }
+                        },
+                        shape = RoundedCornerShape(AppRadius.pill),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                        shadowElevation = 2.dp,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MyLocation,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = if (isFetchingMyGps) "খোঁজা হচ্ছে..." else "আমার GPS নিন",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    // Bottom-right Zoom +/- buttons
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        SmallMapActionBtn(Icons.Rounded.Add, "Zoom in") {
+                            mapRef?.animateCamera(CameraUpdateFactory.zoomIn(), 200)
+                        }
+                        SmallMapActionBtn(Icons.Rounded.Remove, "Zoom out") {
+                            mapRef?.animateCamera(CameraUpdateFactory.zoomOut(), 200)
+                        }
+                    }
+                }
+            }
+
+            // Live resolved address + coordinates summary
+            Surface(
+                shape = RoundedCornerShape(AppRadius.md),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = SuccessGreen,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = resolvedAddress ?: "নির্বাচিত অবস্থান (Pinned Location)",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${"%.5f".format(selectedPoint.latitude)}, ${"%.5f".format(selectedPoint.longitude)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            AppButton(
+                text = "এই লোকেশন সেভ করুন (Save Pin)",
+                isLoading = isSaving,
+                leadingIcon = Icons.Rounded.EditLocationAlt,
+                variant = AppButtonVariant.Success,
+                onClick = { onConfirm(selectedPoint.latitude, selectedPoint.longitude) }
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+        }
     }
 }

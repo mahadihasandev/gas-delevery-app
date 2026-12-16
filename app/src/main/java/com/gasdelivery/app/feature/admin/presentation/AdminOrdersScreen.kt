@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeliveryDining
+import androidx.compose.material.icons.rounded.EditLocationAlt
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Map
@@ -96,6 +97,7 @@ fun AdminOrdersScreen(
     var cancelTargetOrder by remember { mutableStateOf<Order?>(null) }
     var cancelReason by remember { mutableStateOf("") }
     var showDispatchMap by remember { mutableStateOf(false) }
+    var pinRiderTarget by remember { mutableStateOf<AdminRiderOption?>(null) }
 
     LaunchedEffect(Unit) {
         if (state.orders.isEmpty() && !state.isLoadingOrders) {
@@ -426,6 +428,7 @@ fun AdminOrdersScreen(
                             distanceKm = ranked.distanceKm,
                             isClosest = closestRiderId != null && ranked.rider.id == closestRiderId,
                             isCurrentlyAssigned = targetForAssign.rider?.id == ranked.rider.id,
+                            onPinLocationClick = { pinRiderTarget = ranked.rider },
                             onSelect = {
                                 assignTargetOrder = null
                                 onEvent(AdminDashboardEvent.AssignRider(targetForAssign.code, ranked.rider.id))
@@ -436,6 +439,23 @@ fun AdminOrdersScreen(
                 Spacer(modifier = Modifier.height(18.dp))
             }
         }
+    }
+
+    val riderToPin = pinRiderTarget
+    if (riderToPin != null) {
+        AdminSetRiderLocationSheet(
+            riderId = riderToPin.id,
+            riderName = riderToPin.name,
+            initialLat = riderToPin.lat,
+            initialLng = riderToPin.lng,
+            isSaving = state.pinningRiderId == riderToPin.id,
+            onDismiss = { pinRiderTarget = null },
+            onConfirm = { lat, lng ->
+                val id = riderToPin.id
+                pinRiderTarget = null
+                onEvent(AdminDashboardEvent.SetRiderLocation(id, lat, lng))
+            }
+        )
     }
 
     // Cancel Order Confirmation Dialog
@@ -653,6 +673,7 @@ private fun RiderPickerRow(
     distanceKm: Double?,
     isClosest: Boolean,
     isCurrentlyAssigned: Boolean,
+    onPinLocationClick: () -> Unit,
     onSelect: () -> Unit
 ) {
     Surface(
@@ -734,6 +755,17 @@ private fun RiderPickerRow(
                         fontWeight = FontWeight.Bold
                     )
                 }
+            }
+            IconButton(
+                onClick = onPinLocationClick,
+                modifier = Modifier.size(34.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.EditLocationAlt,
+                    contentDescription = "Set delivery man map pin",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(19.dp)
+                )
             }
         }
     }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.EditLocationAlt
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MyLocation
@@ -106,6 +108,7 @@ fun AdminRidersTrackingScreen(
     val context = LocalContext.current
     var settleTarget by remember { mutableStateOf<AdminRiderItem?>(null) }
     var settleNotes by remember { mutableStateOf("") }
+    var pinTargetRider by remember { mutableStateOf<Triple<Long, String, Pair<Double?, Double?>>?>(null) }
 
     LaunchedEffect(state.ridersMode) {
         when (state.ridersMode) {
@@ -180,11 +183,15 @@ fun AdminRidersTrackingScreen(
                             rider = rider,
                             hideAmounts = state.hideAmounts,
                             isSettling = state.settlingRiderId == rider.id,
+                            isPinning = state.pinningRiderId == rider.id,
                             canSettle = state.hasPermission("riders.settle_cash") && rider.cashInHand > 0.0,
                             onCall = { phone ->
                                 runCatching {
                                     context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
                                 }
+                            },
+                            onSetLocationClick = {
+                                pinTargetRider = Triple(rider.id, rider.name, rider.lat to rider.lng)
                             },
                             onSettleClick = {
                                 settleNotes = ""
@@ -205,12 +212,32 @@ fun AdminRidersTrackingScreen(
                 val tracking = state.tracking ?: return@StateContent
                 AdminLiveFleetMap(
                     tracking = tracking,
+                    onPinRiderClick = { id, name, lat, lng ->
+                        pinTargetRider = Triple(id, name, lat to lng)
+                    },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = AppSpacing.md, vertical = 4.dp)
                 )
             }
         }
+    }
+
+    val pinTarget = pinTargetRider
+    if (pinTarget != null) {
+        AdminSetRiderLocationSheet(
+            riderId = pinTarget.first,
+            riderName = pinTarget.second,
+            initialLat = pinTarget.third.first,
+            initialLng = pinTarget.third.second,
+            isSaving = state.pinningRiderId == pinTarget.first,
+            onDismiss = { pinTargetRider = null },
+            onConfirm = { lat, lng ->
+                val id = pinTarget.first
+                pinTargetRider = null
+                onEvent(AdminDashboardEvent.SetRiderLocation(id, lat, lng))
+            }
+        )
     }
 
     val target = settleTarget
@@ -261,8 +288,10 @@ private fun AdminRiderCard(
     rider: AdminRiderItem,
     hideAmounts: Boolean,
     isSettling: Boolean,
+    isPinning: Boolean,
     canSettle: Boolean,
     onCall: (String) -> Unit,
+    onSetLocationClick: () -> Unit,
     onSettleClick: () -> Unit
 ) {
     AppCard(contentPadding = PaddingValues(12.dp)) {
@@ -323,6 +352,22 @@ private fun AdminRiderCard(
                     fontWeight = FontWeight.Bold
                 )
             }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            AppButton(
+                text = if (rider.lat == null) "লোকেশন পিন দিন" else "লোকেশন পরিবর্তন",
+                onClick = onSetLocationClick,
+                isLoading = isPinning,
+                leadingIcon = Icons.Rounded.EditLocationAlt,
+                variant = AppButtonVariant.Outlined,
+                modifier = Modifier.weight(1f)
+            )
             if (canSettle) {
                 AppButton(
                     text = "সেটেল করুন",
@@ -340,6 +385,7 @@ private fun AdminRiderCard(
 @Composable
 private fun AdminLiveFleetMap(
     tracking: AdminTrackingPayload,
+    onPinRiderClick: (id: Long, name: String, lat: Double?, lng: Double?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -564,6 +610,34 @@ private fun AdminLiveFleetMap(
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        // Quick-tap bar under the Live Map to pin/move any delivery man's location in 1 tap
+        if (tracking.riders.isNotEmpty()) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = PaddingValues(bottom = 6.dp)
+            ) {
+                items(tracking.riders, key = { it.id }) { r ->
+                    FilterChip(
+                        selected = false,
+                        onClick = { onPinRiderClick(r.id, r.name, r.lat, r.lng) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.EditLocationAlt,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = if (r.lat == null) "${r.name} (পিন দিন)" else "${r.name} পিন",
+                                maxLines = 1
+                            )
+                        }
+                    )
+                }
+            }
+        } else {
+            Spacer(modifier = Modifier.height(6.dp))
+        }
     }
 }

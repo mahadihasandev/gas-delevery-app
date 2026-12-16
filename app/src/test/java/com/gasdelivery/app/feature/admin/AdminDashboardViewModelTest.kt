@@ -97,6 +97,7 @@ class AdminDashboardViewModelTest {
 
         override suspend fun getRiders(): AppResult<List<AdminRiderItem>> = AppResult.Success(emptyList())
         override suspend fun settleRiderCash(riderId: Long, notes: String?): AppResult<String> = AppResult.Success("Settled")
+        override suspend fun setRiderLocation(riderId: Long, lat: Double, lng: Double): AppResult<String> = AppResult.Success("Pinned")
         override suspend fun getPayments(status: String): AppResult<List<AdminPaymentItem>> = AppResult.Success(emptyList())
         override suspend fun verifyPayment(paymentId: Long): AppResult<String> = AppResult.Success("Verified")
         override suspend fun rejectPayment(paymentId: Long, reason: String): AppResult<String> = AppResult.Success("Rejected")

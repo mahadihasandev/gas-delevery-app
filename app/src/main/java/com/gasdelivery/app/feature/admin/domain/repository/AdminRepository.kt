@@ -35,6 +35,7 @@ interface AdminRepository {
     suspend fun cancelOrder(code: String, reason: String): AppResult<Order>
     suspend fun getRiders(): AppResult<List<AdminRiderItem>>
     suspend fun settleRiderCash(riderId: Long, notes: String? = null): AppResult<String>
+    suspend fun setRiderLocation(riderId: Long, lat: Double, lng: Double): AppResult<String>
     suspend fun getPayments(status: String = "pending_verification"): AppResult<List<AdminPaymentItem>>
     suspend fun verifyPayment(paymentId: Long): AppResult<String>
     suspend fun rejectPayment(paymentId: Long, reason: String): AppResult<String>

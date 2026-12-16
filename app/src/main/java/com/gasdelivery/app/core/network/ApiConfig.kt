@@ -70,6 +70,7 @@ object ApiConfig {
         fun adminOrderAssign(code: String): String = "v1/admin/orders/$code/assign"
         fun adminOrderCancel(code: String): String = "v1/admin/orders/$code/cancel"
         fun adminRiderSettle(riderId: Long): String = "v1/admin/riders/$riderId/settle"
+        fun adminRiderLocation(riderId: Long): String = "v1/admin/riders/$riderId/location"
         fun adminPaymentVerify(paymentId: Long): String = "v1/admin/payments/$paymentId/verify"
         fun adminPaymentReject(paymentId: Long): String = "v1/admin/payments/$paymentId/reject"
         fun adminProductUpdate(productId: Long): String = "v1/admin/products/$productId"

@@ -14,6 +14,7 @@ import com.gasdelivery.app.feature.admin.data.dto.AdminSaveBannerRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSaveBrandRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSaveCategoryRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSaveProductRequestDto
+import com.gasdelivery.app.feature.admin.data.dto.AdminSetRiderLocationRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSettleCashRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminUpdateCustomerRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminUpdatePricesRequestDto
@@ -330,4 +331,11 @@ class AdminRepositoryImpl(
 
     override suspend fun getSalesAccounts(): AppResult<AdminSalesAccountsPayload> =
         api.getAdminSalesAccounts().mapData { it.toDomain() }
+
+    override suspend fun setRiderLocation(riderId: Long, lat: Double, lng: Double): AppResult<String> {
+        return when (val res = api.setAdminRiderLocation(riderId, AdminSetRiderLocationRequestDto(lat = lat, lng = lng))) {
+            is AppResult.Error -> res
+            is AppResult.Success -> AppResult.Success(res.data.message ?: "লোকেশন পিন সেভ হয়েছে।")
+        }
+    }
 }

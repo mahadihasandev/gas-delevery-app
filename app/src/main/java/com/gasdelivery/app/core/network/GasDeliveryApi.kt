@@ -26,6 +26,7 @@ import com.gasdelivery.app.feature.admin.data.dto.AdminSaveBannerRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSaveBrandRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSaveCategoryRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSaveProductRequestDto
+import com.gasdelivery.app.feature.admin.data.dto.AdminSetRiderLocationRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSettleCashRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSettleCashResultDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminStaffAccountDto
@@ -260,6 +261,10 @@ interface GasDeliveryApi {
     suspend fun toggleAdminBanner(bannerId: Long): AppResult<ApiResponse<AdminBannerItemDto>>
     suspend fun deleteAdminBanner(bannerId: Long): AppResult<ApiResponse<JsonElement?>>
     suspend fun getAdminSalesAccounts(): AppResult<ApiResponse<AdminSalesAccountsPayloadDto>>
+    suspend fun setAdminRiderLocation(
+        riderId: Long,
+        request: AdminSetRiderLocationRequestDto
+    ): AppResult<ApiResponse<JsonElement?>>
 }
 
 class NetworkGasDeliveryApi(
@@ -596,4 +601,10 @@ class NetworkGasDeliveryApi(
 
     override suspend fun getAdminSalesAccounts(): AppResult<ApiResponse<AdminSalesAccountsPayloadDto>> =
         apiClient.get(ApiConfig.Endpoints.ADMIN_SALES_ACCOUNTS)
+
+    override suspend fun setAdminRiderLocation(
+        riderId: Long,
+        request: AdminSetRiderLocationRequestDto
+    ): AppResult<ApiResponse<JsonElement?>> =
+        apiClient.post(ApiConfig.Endpoints.adminRiderLocation(riderId), request)
 }
