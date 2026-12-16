@@ -10,6 +10,7 @@ import com.gasdelivery.app.feature.admin.domain.model.AdminCreateOrderInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerLookup
 import com.gasdelivery.app.feature.admin.domain.model.AdminDashboardOverview
+import com.gasdelivery.app.feature.admin.domain.model.AdminManualSaleInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminOrdersPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminPaymentItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminPriceItem
@@ -75,4 +76,5 @@ interface AdminRepository {
     suspend fun toggleBanner(bannerId: Long): AppResult<AdminBannerItem>
     suspend fun deleteBanner(bannerId: Long): AppResult<String>
     suspend fun getSalesAccounts(): AppResult<AdminSalesAccountsPayload>
+    suspend fun recordManualSale(input: AdminManualSaleInput): AppResult<String>
 }

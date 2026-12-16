@@ -55,6 +55,7 @@ object ApiConfig {
         const val ADMIN_ACCOUNTS = "v1/admin/accounts"
         const val ADMIN_DASHBOARD = "v1/admin/dashboard"
         const val ADMIN_SALES_ACCOUNTS = "v1/admin/sales-accounts"
+        const val ADMIN_SALES_ACCOUNTS_MANUAL = "v1/admin/sales-accounts/manual"
         const val ADMIN_ORDERS = "v1/admin/orders"
         const val ADMIN_RIDERS = "v1/admin/riders"
         const val ADMIN_PAYMENTS = "v1/admin/payments"

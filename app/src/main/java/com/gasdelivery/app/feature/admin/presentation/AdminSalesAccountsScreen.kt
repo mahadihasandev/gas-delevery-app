@@ -2,6 +2,7 @@ package com.gasdelivery.app.feature.admin.presentation
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,32 +12,44 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,11 +57,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gasdelivery.app.core.common.util.Formatters
 import com.gasdelivery.app.core.common.util.asString
+import com.gasdelivery.app.core.designsystem.components.AppButton
+import com.gasdelivery.app.core.designsystem.components.AppButtonVariant
 import com.gasdelivery.app.core.designsystem.components.AppCard
 import com.gasdelivery.app.core.designsystem.components.AppTopBar
 import com.gasdelivery.app.core.designsystem.components.StateContent
@@ -56,6 +72,8 @@ import com.gasdelivery.app.core.designsystem.theme.AppRadius
 import com.gasdelivery.app.core.designsystem.theme.AppSpacing
 import com.gasdelivery.app.core.designsystem.theme.InfoBlue
 import com.gasdelivery.app.core.designsystem.theme.SuccessGreen
+import com.gasdelivery.app.feature.admin.domain.model.AdminManualSaleInput
+import com.gasdelivery.app.feature.admin.domain.model.AdminPriceItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductSalesRow
 import com.gasdelivery.app.feature.admin.domain.model.AdminSalesPeriodReport
 
@@ -65,6 +83,7 @@ private enum class SalesAccountPeriod(val labelBn: String, val labelEn: String) 
     ALL_TIME("সব বিক্রি", "All Sales")
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminSalesAccountsScreen(
     state: AdminDashboardUiState,
@@ -75,9 +94,11 @@ fun AdminSalesAccountsScreen(
     var selectedPeriod by remember { mutableStateOf(SalesAccountPeriod.TODAY) }
     var selectedType by remember { mutableStateOf("all") }
     var searchQuery by remember { mutableStateOf("") }
+    var showAddSaleSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         onEvent(AdminDashboardEvent.RefreshSalesAccounts)
+        if (state.prices.isEmpty()) onEvent(AdminDashboardEvent.RefreshPrices)
     }
 
     val payload = state.salesAccounts
@@ -115,6 +136,9 @@ fun AdminSalesAccountsScreen(
                 title = "অ্যাকাউন্টস (Accounts)",
                 onNavigateBack = onNavigateBack,
                 actions = {
+                    IconButton(onClick = { showAddSaleSheet = true }) {
+                        Icon(Icons.Rounded.Add, contentDescription = "Add manual sale")
+                    }
                     IconButton(onClick = { onEvent(AdminDashboardEvent.ToggleHideAmounts) }) {
                         Icon(
                             imageVector = if (state.hideAmounts) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
@@ -125,6 +149,18 @@ fun AdminSalesAccountsScreen(
                         Icon(Icons.Rounded.Refresh, contentDescription = "Refresh")
                     }
                 }
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = {
+                    if (state.prices.isEmpty()) onEvent(AdminDashboardEvent.RefreshPrices)
+                    showAddSaleSheet = true
+                },
+                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                text = { Text("বিক্রি যোগ করুন", fontWeight = FontWeight.Bold) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.White
             )
         },
         containerColor = MaterialTheme.colorScheme.background
@@ -402,9 +438,334 @@ fun AdminSalesAccountsScreen(
                 }
 
                 item(key = "bottom_spacer") {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(76.dp))
                 }
             }
+        }
+    }
+
+    if (showAddSaleSheet) {
+        ManualProductSaleBottomSheet(
+            products = state.prices,
+            isLoadingProducts = state.isLoadingPrices,
+            isSaving = state.isRecordingManualSale,
+            onDismiss = { showAddSaleSheet = false },
+            onSubmit = { input ->
+                showAddSaleSheet = false
+                onEvent(AdminDashboardEvent.RecordManualSale(input))
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ManualProductSaleBottomSheet(
+    products: List<AdminPriceItem>,
+    isLoadingProducts: Boolean,
+    isSaving: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (AdminManualSaleInput) -> Unit
+) {
+    var search by remember { mutableStateOf("") }
+    var typeFilter by remember { mutableStateOf("all") }
+    var selectedProduct by remember(products) { mutableStateOf(products.firstOrNull()) }
+    var quantity by remember { mutableIntStateOf(1) }
+    var unitPriceText by remember(selectedProduct?.id) {
+        mutableStateOf(selectedProduct?.let { Formatters.formatInputAmount(it.currentPrice) }.orEmpty())
+    }
+    var paymentMethod by remember { mutableStateOf("cash") }
+    var buyerName by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    val filteredProducts = remember(products, search, typeFilter) {
+        val q = search.trim().lowercase()
+        products.filter { p ->
+            val typeOk = typeFilter == "all" || p.type.equals(typeFilter, ignoreCase = true)
+            val queryOk = q.isEmpty() ||
+                p.name.lowercase().contains(q) ||
+                p.brandName.orEmpty().lowercase().contains(q)
+            typeOk && queryOk
+        }
+    }
+
+    val parsedPrice = unitPriceText.trim().toDoubleOrNull() ?: selectedProduct?.currentPrice ?: 0.0
+    val lineTotal = (parsedPrice * quantity).coerceAtLeast(0.0)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = AppSpacing.md, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "ম্যানুয়াল বিক্রি যোগ করুন (Manual Sale)",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            // Product Search + Type Chips
+            OutlinedTextField(
+                value = search,
+                onValueChange = { search = it },
+                placeholder = { Text("পণ্য খুঁজুন (যেমন: Bashundhara, 12kg)...") },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                singleLine = true,
+                shape = RoundedCornerShape(AppRadius.md),
+                modifier = Modifier.fillMaxWidth()
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(
+                    listOf("all" to "সব", "refill" to "রিফিল", "package" to "প্যাকেজ", "accessory" to "এক্সেসরিজ")
+                ) { (k, label) ->
+                    FilterChip(
+                        selected = typeFilter == k,
+                        onClick = { typeFilter = k },
+                        label = { Text(label) }
+                    )
+                }
+            }
+
+            // Compact scrollable product picker box
+            AppCard(
+                elevationDp = 0.dp,
+                contentPadding = PaddingValues(6.dp),
+                borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+            ) {
+                if (isLoadingProducts && products.isEmpty()) {
+                    Text(
+                        text = "পণ্য লোড হচ্ছে...",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                } else if (filteredProducts.isEmpty()) {
+                    Text(
+                        text = "কোনো পণ্য পাওয়া যায়নি।",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 176.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        filteredProducts.forEach { product ->
+                            val isSelected = selectedProduct?.id == product.id
+                            val title = listOfNotNull(product.brandName, product.name).joinToString(" · ")
+                            Surface(
+                                shape = RoundedCornerShape(AppRadius.sm),
+                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f) else Color.Transparent,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        selectedProduct = product
+                                        unitPriceText = Formatters.formatInputAmount(product.currentPrice)
+                                        errorMsg = null
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        if (isSelected) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.CheckCircle,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = title,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Text(
+                                        text = Formatters.formatCurrency(product.currentPrice),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Quantity + Unit Price Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(AppRadius.md),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.weight(0.95f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        IconButton(
+                            onClick = { if (quantity > 1) quantity-- },
+                            enabled = quantity > 1
+                        ) {
+                            Icon(Icons.Rounded.Remove, contentDescription = "Decrease")
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "$quantity",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = "সংখ্যা",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        IconButton(onClick = { if (quantity < 500) quantity++ }) {
+                            Icon(Icons.Rounded.Add, contentDescription = "Increase", tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = unitPriceText,
+                    onValueChange = { unitPriceText = it; errorMsg = null },
+                    label = { Text("একক দাম (৳) *") },
+                    prefix = { Text("৳") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1.05f)
+                )
+            }
+
+            // Quick quantity presets
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(listOf(1, 2, 3, 5, 10)) { preset ->
+                    FilterChip(
+                        selected = quantity == preset,
+                        onClick = { quantity = preset },
+                        label = { Text("$preset টি") }
+                    )
+                }
+            }
+
+            // Payment Method selector
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = paymentMethod == "cash",
+                    onClick = { paymentMethod = "cash" },
+                    label = { Text("নগদ (Cash)") },
+                    modifier = Modifier.weight(1f)
+                )
+                FilterChip(
+                    selected = paymentMethod == "bkash",
+                    onClick = { paymentMethod = "bkash" },
+                    label = { Text("বিকাশ (bKash)") },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            OutlinedTextField(
+                value = buyerName,
+                onValueChange = { buyerName = it },
+                label = { Text("ক্রেতার নাম (Optional)") },
+                placeholder = { Text("যেমন: দোকান বিক্রি / করিম") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = notes,
+                onValueChange = { notes = it },
+                label = { Text("নোট (Optional)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Live Total Banner
+            Surface(
+                shape = RoundedCornerShape(AppRadius.md),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "মোট বিক্রি ($quantity টি)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = Formatters.formatCurrency(lineTotal),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            if (!errorMsg.isNullOrBlank()) {
+                Text(
+                    text = errorMsg.orEmpty(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            AppButton(
+                text = "বিক্রি সেভ করুন (Save Sale)",
+                isLoading = isSaving,
+                variant = AppButtonVariant.Success,
+                onClick = {
+                    val chosen = selectedProduct
+                    val price = unitPriceText.trim().toDoubleOrNull()
+                    when {
+                        chosen == null -> errorMsg = "একটি পণ্য নির্বাচন করুন।"
+                        price == null || price <= 0.0 -> errorMsg = "সঠিক দাম লিখুন (0 এর বেশি)।"
+                        else -> onSubmit(
+                            AdminManualSaleInput(
+                                productId = chosen.id,
+                                quantity = quantity,
+                                unitPrice = price,
+                                paymentMethod = paymentMethod,
+                                buyerName = buyerName.trim().takeIf { it.isNotBlank() },
+                                notes = notes.trim().takeIf { it.isNotBlank() }
+                            )
+                        )
+                    }
+                }
+            )
+            Spacer(modifier = Modifier.height(14.dp))
         }
     }
 }

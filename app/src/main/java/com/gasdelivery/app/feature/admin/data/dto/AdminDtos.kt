@@ -684,3 +684,13 @@ fun AdminSalesAccountsPayloadDto.toDomain(): AdminSalesAccountsPayload = AdminSa
     thisMonth = thisMonth.toDomain(),
     allTime = allTime.toDomain()
 )
+
+@Serializable
+data class AdminManualSaleRequestDto(
+    @SerialName("product_id") val productId: Long,
+    val quantity: Int,
+    @SerialName("unit_price") val unitPrice: Double? = null,
+    @SerialName("payment_method") val paymentMethod: String = "cash",
+    @SerialName("buyer_name") val buyerName: String? = null,
+    val notes: String? = null
+)

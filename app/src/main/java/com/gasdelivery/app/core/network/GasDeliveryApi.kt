@@ -12,6 +12,7 @@ import com.gasdelivery.app.feature.admin.data.dto.AdminCreateOrderRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminCustomerItemDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminCustomerLookupDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminDashboardOverviewDto
+import com.gasdelivery.app.feature.admin.data.dto.AdminManualSaleRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminOrdersPayloadDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminPaymentItemDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminPaymentReviewResultDto
@@ -264,6 +265,9 @@ interface GasDeliveryApi {
     suspend fun setAdminRiderLocation(
         riderId: Long,
         request: AdminSetRiderLocationRequestDto
+    ): AppResult<ApiResponse<JsonElement?>>
+    suspend fun recordAdminManualSale(
+        request: AdminManualSaleRequestDto
     ): AppResult<ApiResponse<JsonElement?>>
 }
 
@@ -607,4 +611,9 @@ class NetworkGasDeliveryApi(
         request: AdminSetRiderLocationRequestDto
     ): AppResult<ApiResponse<JsonElement?>> =
         apiClient.post(ApiConfig.Endpoints.adminRiderLocation(riderId), request)
+
+    override suspend fun recordAdminManualSale(
+        request: AdminManualSaleRequestDto
+    ): AppResult<ApiResponse<JsonElement?>> =
+        apiClient.post(ApiConfig.Endpoints.ADMIN_SALES_ACCOUNTS_MANUAL, request)
 }

@@ -14,6 +14,7 @@ import com.gasdelivery.app.feature.admin.domain.model.AdminCreateOrderInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerLookup
 import com.gasdelivery.app.feature.admin.domain.model.AdminDashboardOverview
+import com.gasdelivery.app.feature.admin.domain.model.AdminManualSaleInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminOrdersPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminPaymentItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminPriceItem
@@ -111,6 +112,8 @@ class AdminDashboardViewModelTest {
         override suspend fun getCustomers(search: String?): AppResult<List<AdminCustomerItem>> = AppResult.Success(emptyList())
         override suspend fun getSalesAccounts(): AppResult<AdminSalesAccountsPayload> =
             AppResult.Success(AdminSalesAccountsPayload())
+        override suspend fun recordManualSale(input: AdminManualSaleInput): AppResult<String> =
+            AppResult.Success("Saved")
         override suspend fun getProducts(search: String?): AppResult<AdminProductsPayload> =
             AppResult.Success(AdminProductsPayload(emptyList(), emptyList()))
         override suspend fun createProduct(input: AdminSaveProductInput): AppResult<AdminProductItem> =

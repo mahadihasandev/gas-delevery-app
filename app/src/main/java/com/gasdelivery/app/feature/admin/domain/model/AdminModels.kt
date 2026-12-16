@@ -336,3 +336,12 @@ data class AdminSalesAccountsPayload(
     val thisMonth: AdminSalesPeriodReport = AdminSalesPeriodReport(),
     val allTime: AdminSalesPeriodReport = AdminSalesPeriodReport()
 )
+
+data class AdminManualSaleInput(
+    val productId: Long,
+    val quantity: Int,
+    val unitPrice: Double? = null,
+    val paymentMethod: String = "cash",
+    val buyerName: String? = null,
+    val notes: String? = null
+)

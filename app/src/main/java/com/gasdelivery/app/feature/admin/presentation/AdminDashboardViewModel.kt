@@ -18,6 +18,7 @@ import com.gasdelivery.app.feature.admin.domain.model.AdminCreateOrderInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerLookup
 import com.gasdelivery.app.feature.admin.domain.model.AdminDashboardOverview
+import com.gasdelivery.app.feature.admin.domain.model.AdminManualSaleInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminPaymentItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminPriceItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductItem
@@ -148,7 +149,8 @@ data class AdminDashboardUiState(
     // Sales Accounts Ledger (Today / This Month / All Time)
     val isLoadingSalesAccounts: Boolean = false,
     val salesAccounts: AdminSalesAccountsPayload? = null,
-    val salesAccountsError: UiText? = null
+    val salesAccountsError: UiText? = null,
+    val isRecordingManualSale: Boolean = false
 ) : UiState {
     fun hasPermission(permission: String): Boolean = admin?.hasPermission(permission) == true
 
@@ -218,6 +220,7 @@ sealed interface AdminDashboardEvent : UiEvent {
     data class DeleteBanner(val bannerId: Long) : AdminDashboardEvent
 
     data object RefreshSalesAccounts : AdminDashboardEvent
+    data class RecordManualSale(val input: AdminManualSaleInput) : AdminDashboardEvent
 
     data object Logout : AdminDashboardEvent
 }
@@ -356,6 +359,7 @@ class AdminDashboardViewModel(
             is AdminDashboardEvent.DeleteBanner -> deleteBanner(event.bannerId)
 
             AdminDashboardEvent.RefreshSalesAccounts -> refreshSalesAccounts()
+            is AdminDashboardEvent.RecordManualSale -> recordManualSale(event.input)
 
             AdminDashboardEvent.Logout -> logout()
         }
@@ -1188,6 +1192,24 @@ class AdminDashboardViewModel(
             },
             onError = { err ->
                 updateState { copy(isLoadingSalesAccounts = false, salesAccountsError = err.toUiText()) }
+            }
+        )
+    }
+
+    private fun recordManualSale(input: AdminManualSaleInput) {
+        if (currentState.isRecordingManualSale) return
+        executeResult(
+            call = { adminRepository.recordManualSale(input) },
+            onStart = { updateState { copy(isRecordingManualSale = true) } },
+            onSuccess = { msg ->
+                updateState { copy(isRecordingManualSale = false) }
+                sendEffect(AdminDashboardEffect.ShowSuccess(msg))
+                refreshSalesAccounts()
+                refreshOverview()
+            },
+            onError = { err ->
+                updateState { copy(isRecordingManualSale = false) }
+                sendEffect(AdminDashboardEffect.ShowError(err.toUiText()))
             }
         )
     }

@@ -7,6 +7,7 @@ import com.gasdelivery.app.feature.admin.data.dto.AdminAssignOrderRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminCancelOrderRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminCreateOrderItemDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminCreateOrderRequestDto
+import com.gasdelivery.app.feature.admin.data.dto.AdminManualSaleRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminPriceUpdateItemDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminRejectPaymentRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSaveAccountRequestDto
@@ -29,6 +30,7 @@ import com.gasdelivery.app.feature.admin.domain.model.AdminCreateOrderInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminCustomerLookup
 import com.gasdelivery.app.feature.admin.domain.model.AdminDashboardOverview
+import com.gasdelivery.app.feature.admin.domain.model.AdminManualSaleInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminOrdersPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminPaymentItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminPriceItem
@@ -336,6 +338,24 @@ class AdminRepositoryImpl(
         return when (val res = api.setAdminRiderLocation(riderId, AdminSetRiderLocationRequestDto(lat = lat, lng = lng))) {
             is AppResult.Error -> res
             is AppResult.Success -> AppResult.Success(res.data.message ?: "লোকেশন পিন সেভ হয়েছে।")
+        }
+    }
+
+    override suspend fun recordManualSale(input: AdminManualSaleInput): AppResult<String> {
+        return when (
+            val res = api.recordAdminManualSale(
+                AdminManualSaleRequestDto(
+                    productId = input.productId,
+                    quantity = input.quantity,
+                    unitPrice = input.unitPrice,
+                    paymentMethod = input.paymentMethod,
+                    buyerName = input.buyerName?.trim()?.takeIf { it.isNotBlank() },
+                    notes = input.notes?.trim()?.takeIf { it.isNotBlank() }
+                )
+            )
+        ) {
+            is AppResult.Error -> res
+            is AppResult.Success -> AppResult.Success(res.data.message ?: "বিক্রি সেভ হয়েছে।")
         }
     }
 }
