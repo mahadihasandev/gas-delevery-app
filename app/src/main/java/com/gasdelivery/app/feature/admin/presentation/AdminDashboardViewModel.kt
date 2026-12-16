@@ -23,6 +23,7 @@ import com.gasdelivery.app.feature.admin.domain.model.AdminPriceItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminRiderItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminRiderOption
+import com.gasdelivery.app.feature.admin.domain.model.AdminSalesAccountsPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminSaveAccountInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminSaveBannerInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminSaveCategoryInput
@@ -141,7 +142,12 @@ data class AdminDashboardUiState(
     val bannerItems: List<AdminBannerItem> = emptyList(),
     val bannersError: UiText? = null,
     val busyBannerId: Long? = null,
-    val isSavingBanner: Boolean = false
+    val isSavingBanner: Boolean = false,
+
+    // Sales Accounts Ledger (Today / This Month / All Time)
+    val isLoadingSalesAccounts: Boolean = false,
+    val salesAccounts: AdminSalesAccountsPayload? = null,
+    val salesAccountsError: UiText? = null
 ) : UiState {
     fun hasPermission(permission: String): Boolean = admin?.hasPermission(permission) == true
 
@@ -208,6 +214,8 @@ sealed interface AdminDashboardEvent : UiEvent {
     data class CreateBanner(val input: AdminSaveBannerInput) : AdminDashboardEvent
     data class ToggleBanner(val bannerId: Long) : AdminDashboardEvent
     data class DeleteBanner(val bannerId: Long) : AdminDashboardEvent
+
+    data object RefreshSalesAccounts : AdminDashboardEvent
 
     data object Logout : AdminDashboardEvent
 }
@@ -343,6 +351,8 @@ class AdminDashboardViewModel(
             is AdminDashboardEvent.CreateBanner -> createBanner(event.input)
             is AdminDashboardEvent.ToggleBanner -> toggleBanner(event.bannerId)
             is AdminDashboardEvent.DeleteBanner -> deleteBanner(event.bannerId)
+
+            AdminDashboardEvent.RefreshSalesAccounts -> refreshSalesAccounts()
 
             AdminDashboardEvent.Logout -> logout()
         }
@@ -1132,6 +1142,30 @@ class AdminDashboardViewModel(
             onError = { err ->
                 updateState { copy(busyBannerId = null) }
                 sendEffect(AdminDashboardEffect.ShowError(err.toUiText()))
+            }
+        )
+    }
+
+    private fun refreshSalesAccounts() {
+        if (!hasPerm("dashboard.view")) return
+        executeResult(
+            call = { adminRepository.getSalesAccounts() },
+            onStart = {
+                updateState {
+                    copy(isLoadingSalesAccounts = salesAccounts == null, salesAccountsError = null)
+                }
+            },
+            onSuccess = { payload ->
+                updateState {
+                    copy(
+                        isLoadingSalesAccounts = false,
+                        salesAccounts = payload,
+                        salesAccountsError = null
+                    )
+                }
+            },
+            onError = { err ->
+                updateState { copy(isLoadingSalesAccounts = false, salesAccountsError = err.toUiText()) }
             }
         )
     }

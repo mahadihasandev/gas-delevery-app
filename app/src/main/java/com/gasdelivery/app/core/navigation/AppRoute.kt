@@ -87,4 +87,7 @@ sealed interface AppRoute {
 
     @Serializable
     data object AdminBanners : AppRoute
+
+    @Serializable
+    data object AdminSalesAccounts : AppRoute
 }

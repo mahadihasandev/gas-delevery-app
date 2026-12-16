@@ -34,6 +34,7 @@ import com.gasdelivery.app.feature.admin.domain.model.AdminPriceItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductsPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminRiderItem
+import com.gasdelivery.app.feature.admin.domain.model.AdminSalesAccountsPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminSaveAccountInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminSaveBannerInput
 import com.gasdelivery.app.feature.admin.domain.model.AdminSaveCategoryInput
@@ -326,4 +327,7 @@ class AdminRepositoryImpl(
             is AppResult.Success -> AppResult.Success(res.data.message ?: "Banner deleted.")
         }
     }
+
+    override suspend fun getSalesAccounts(): AppResult<AdminSalesAccountsPayload> =
+        api.getAdminSalesAccounts().mapData { it.toDomain() }
 }

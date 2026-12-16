@@ -301,3 +301,34 @@ data class AdminSaveBannerInput(
     val imageUrl: String? = null,
     val sortOrder: Int? = null
 )
+
+data class AdminProductSalesRow(
+    val productId: Long?,
+    val productName: String,
+    val productType: String,
+    val typeLabel: String,
+    val qtySold: Int,
+    val ordersCount: Int,
+    val avgUnitPrice: Double,
+    val totalSales: Double
+)
+
+data class AdminSalesPeriodReport(
+    val ordersCount: Int = 0,
+    val deliveredCount: Int = 0,
+    val totalQty: Int = 0,
+    val itemsSubtotal: Double = 0.0,
+    val deliveryFees: Double = 0.0,
+    val discounts: Double = 0.0,
+    val netRevenue: Double = 0.0,
+    val items: List<AdminProductSalesRow> = emptyList()
+)
+
+data class AdminSalesAccountsPayload(
+    val generatedAt: String? = null,
+    val todayLabel: String = "",
+    val monthLabel: String = "",
+    val today: AdminSalesPeriodReport = AdminSalesPeriodReport(),
+    val thisMonth: AdminSalesPeriodReport = AdminSalesPeriodReport(),
+    val allTime: AdminSalesPeriodReport = AdminSalesPeriodReport()
+)

@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Category
@@ -82,6 +83,7 @@ fun AdminNavigationDrawerContent(
     onNavigateBrands: () -> Unit,
     onNavigateCategories: () -> Unit,
     onNavigateBanners: () -> Unit,
+    onNavigateSalesAccounts: () -> Unit,
     onNavigatePayments: () -> Unit,
     onNavigateCustomers: () -> Unit,
     onNavigateAccount: () -> Unit,
@@ -253,9 +255,17 @@ fun AdminNavigationDrawerContent(
                 }
             }
 
-            // Group 3: Payments, Customers & Team
+            // Group 3: Accounts, Payments, Customers & Team
             HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
-            AdminDrawerSectionLabel("পেমেন্ট ও অ্যাকাউন্ট (Payments & Team)")
+            AdminDrawerSectionLabel("হিসাব, পেমেন্ট ও টিম (Accounts & Team)")
+            if (has("dashboard.view")) {
+                AdminDrawerRow(
+                    label = "অ্যাকাউন্টস ও বিক্রি (Accounts)",
+                    icon = Icons.Rounded.AccountBalance,
+                    selected = activeTag == "admin_sales_accounts",
+                    onClick = onNavigateSalesAccounts
+                )
+            }
             if (has("payments.view")) {
                 AdminDrawerRow("বিকাশ পেমেন্ট (bKash)", Icons.Rounded.Payments, activeTag == "admin_ops_payments", onNavigatePayments)
             }
@@ -263,7 +273,7 @@ fun AdminNavigationDrawerContent(
                 AdminDrawerRow("কাস্টমার (Customers)", Icons.Rounded.People, activeTag == "admin_ops_customers", onNavigateCustomers)
             }
             AdminDrawerRow(
-                label = if (has("employees.manage")) "অ্যাকাউন্ট ও কর্মী (Accounts)" else "আমার অ্যাকাউন্ট (Profile)",
+                label = if (has("employees.manage")) "কর্মী ও প্রোফাইল (Team & Profile)" else "আমার প্রোফাইল (My Profile)",
                 icon = Icons.Rounded.ManageAccounts,
                 selected = activeTag == "admin_account",
                 onClick = onNavigateAccount

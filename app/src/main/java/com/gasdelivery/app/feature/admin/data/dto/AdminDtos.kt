@@ -13,8 +13,11 @@ import com.gasdelivery.app.feature.admin.domain.model.AdminOrdersPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminPaymentItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminPriceItem
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductItem
+import com.gasdelivery.app.feature.admin.domain.model.AdminProductSalesRow
 import com.gasdelivery.app.feature.admin.domain.model.AdminProductsPayload
 import com.gasdelivery.app.feature.admin.domain.model.AdminRiderItem
+import com.gasdelivery.app.feature.admin.domain.model.AdminSalesAccountsPayload
+import com.gasdelivery.app.feature.admin.domain.model.AdminSalesPeriodReport
 import com.gasdelivery.app.feature.admin.domain.model.AdminStaffAccount
 import com.gasdelivery.app.feature.admin.domain.model.AdminRiderOption
 import com.gasdelivery.app.feature.admin.domain.model.AdminTrackingOrderPin
@@ -601,4 +604,69 @@ fun AdminCustomerItemDto.toDomain(): AdminCustomerItem = AdminCustomerItem(
     hasPushToken = hasPushToken,
     avatarUrl = avatarUrl,
     lastLoginAt = lastLoginAt
+)
+
+@Serializable
+data class AdminProductSalesRowDto(
+    @SerialName("product_id") val productId: Long? = null,
+    @SerialName("product_name") val productName: String = "",
+    @SerialName("product_type") val productType: String = "refill",
+    @SerialName("type_label") val typeLabel: String = "Refill",
+    @SerialName("qty_sold") val qtySold: Int = 0,
+    @SerialName("orders_count") val ordersCount: Int = 0,
+    @SerialName("avg_unit_price") val avgUnitPrice: Double = 0.0,
+    @SerialName("total_sales") val totalSales: Double = 0.0
+)
+
+@Serializable
+data class AdminSalesPeriodReportDto(
+    @SerialName("orders_count") val ordersCount: Int = 0,
+    @SerialName("delivered_count") val deliveredCount: Int = 0,
+    @SerialName("total_qty") val totalQty: Int = 0,
+    @SerialName("items_subtotal") val itemsSubtotal: Double = 0.0,
+    @SerialName("delivery_fees") val deliveryFees: Double = 0.0,
+    val discounts: Double = 0.0,
+    @SerialName("net_revenue") val netRevenue: Double = 0.0,
+    val items: List<AdminProductSalesRowDto> = emptyList()
+)
+
+@Serializable
+data class AdminSalesAccountsPayloadDto(
+    @SerialName("generated_at") val generatedAt: String? = null,
+    @SerialName("today_label") val todayLabel: String = "",
+    @SerialName("month_label") val monthLabel: String = "",
+    val today: AdminSalesPeriodReportDto = AdminSalesPeriodReportDto(),
+    @SerialName("this_month") val thisMonth: AdminSalesPeriodReportDto = AdminSalesPeriodReportDto(),
+    @SerialName("all_time") val allTime: AdminSalesPeriodReportDto = AdminSalesPeriodReportDto()
+)
+
+fun AdminSalesPeriodReportDto.toDomain(): AdminSalesPeriodReport = AdminSalesPeriodReport(
+    ordersCount = ordersCount,
+    deliveredCount = deliveredCount,
+    totalQty = totalQty,
+    itemsSubtotal = itemsSubtotal,
+    deliveryFees = deliveryFees,
+    discounts = discounts,
+    netRevenue = netRevenue,
+    items = items.map {
+        AdminProductSalesRow(
+            productId = it.productId,
+            productName = it.productName,
+            productType = it.productType,
+            typeLabel = it.typeLabel,
+            qtySold = it.qtySold,
+            ordersCount = it.ordersCount,
+            avgUnitPrice = it.avgUnitPrice,
+            totalSales = it.totalSales
+        )
+    }
+)
+
+fun AdminSalesAccountsPayloadDto.toDomain(): AdminSalesAccountsPayload = AdminSalesAccountsPayload(
+    generatedAt = generatedAt,
+    todayLabel = todayLabel,
+    monthLabel = monthLabel,
+    today = today.toDomain(),
+    thisMonth = thisMonth.toDomain(),
+    allTime = allTime.toDomain()
 )

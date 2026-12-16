@@ -20,6 +20,7 @@ import com.gasdelivery.app.feature.admin.data.dto.AdminProductItemDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminProductsPayloadDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminRejectPaymentRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminRiderItemDto
+import com.gasdelivery.app.feature.admin.data.dto.AdminSalesAccountsPayloadDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSaveAccountRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSaveBannerRequestDto
 import com.gasdelivery.app.feature.admin.data.dto.AdminSaveBrandRequestDto
@@ -258,6 +259,7 @@ interface GasDeliveryApi {
     suspend fun createAdminBanner(request: AdminSaveBannerRequestDto): AppResult<ApiResponse<AdminBannerItemDto>>
     suspend fun toggleAdminBanner(bannerId: Long): AppResult<ApiResponse<AdminBannerItemDto>>
     suspend fun deleteAdminBanner(bannerId: Long): AppResult<ApiResponse<JsonElement?>>
+    suspend fun getAdminSalesAccounts(): AppResult<ApiResponse<AdminSalesAccountsPayloadDto>>
 }
 
 class NetworkGasDeliveryApi(
@@ -591,4 +593,7 @@ class NetworkGasDeliveryApi(
 
     override suspend fun deleteAdminBanner(bannerId: Long): AppResult<ApiResponse<JsonElement?>> =
         apiClient.delete(ApiConfig.Endpoints.adminBannerDelete(bannerId))
+
+    override suspend fun getAdminSalesAccounts(): AppResult<ApiResponse<AdminSalesAccountsPayloadDto>> =
+        apiClient.get(ApiConfig.Endpoints.ADMIN_SALES_ACCOUNTS)
 }

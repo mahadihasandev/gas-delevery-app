@@ -141,6 +141,7 @@ import com.gasdelivery.app.feature.admin.presentation.AdminOrdersScreen
 import com.gasdelivery.app.feature.admin.presentation.AdminOverviewScreen
 import com.gasdelivery.app.feature.admin.presentation.AdminRidersMode
 import com.gasdelivery.app.feature.admin.presentation.AdminRidersTrackingScreen
+import com.gasdelivery.app.feature.admin.presentation.AdminSalesAccountsScreen
 import com.gasdelivery.app.feature.auth.presentation.LoginScreen
 import com.gasdelivery.app.feature.auth.presentation.RegisterScreen
 import com.gasdelivery.app.feature.customer.presentation.cart.CustomerCartScreen
@@ -392,6 +393,7 @@ fun AppNavHost(
                     currentDestination?.hasRoute<AppRoute.AdminBrands>() == true -> "admin_brands"
                     currentDestination?.hasRoute<AppRoute.AdminCategories>() == true -> "admin_categories"
                     currentDestination?.hasRoute<AppRoute.AdminBanners>() == true -> "admin_banners"
+                    currentDestination?.hasRoute<AppRoute.AdminSalesAccounts>() == true -> "admin_sales_accounts"
                     currentDestination?.hasRoute<AppRoute.AdminAccount>() == true -> "admin_account"
                     else -> ""
                 }
@@ -441,6 +443,10 @@ fun AppNavHost(
                     onNavigateBanners = {
                         coroutineScope.launch { drawerState.close() }
                         navController.navigate(AppRoute.AdminBanners) { launchSingleTop = true }
+                    },
+                    onNavigateSalesAccounts = {
+                        coroutineScope.launch { drawerState.close() }
+                        navController.navigate(AppRoute.AdminSalesAccounts) { launchSingleTop = true }
                     },
                     onNavigatePayments = {
                         coroutineScope.launch { drawerState.close() }
@@ -1391,6 +1397,20 @@ fun AppNavHost(
                         )
                         val adminState by adminVm.uiState.collectAsStateWithLifecycle()
                         AdminBannersScreen(
+                            state = adminState,
+                            onEvent = adminVm::onEvent,
+                            onNavigateBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable<AppRoute.AdminSalesAccounts> { backStackEntry ->
+                        val adminVm = rememberAdminDashboardViewModel(
+                            backStackEntry = backStackEntry,
+                            navController = navController,
+                            appContainer = appContainer
+                        )
+                        val adminState by adminVm.uiState.collectAsStateWithLifecycle()
+                        AdminSalesAccountsScreen(
                             state = adminState,
                             onEvent = adminVm::onEvent,
                             onNavigateBack = { navController.popBackStack() }
